@@ -3,7 +3,7 @@
 ## Prerequisites
 - Node.js >= 22.11 and npm
 - .NET 10 SDK (backend)
-- PostgreSQL (database)
+- MongoDB (database): local install or Docker; `mongosh` is optional (verification script)
 - Android Studio + JDK 17+ (Android); Xcode + CocoaPods on macOS (iOS)
 
 Run `bash scripts/check-environment.sh` to see what is installed.
@@ -25,15 +25,15 @@ npm run ios            # macOS only (run `cd mobile/ios && pod install` first)
 ```
 cd backend
 dotnet restore
-dotnet user-secrets set "Database:Password" "<your local password>"
-dotnet user-secrets set "Database:Username" "<your local user>"
+# only needed when your MongoDB requires credentials (default: mongodb://localhost:27017)
+dotnet user-secrets set "Database:ConnectionString" "<your connection string>"
 dotnet watch run       # http://localhost:5000/swagger
 ```
 Or from the repo root: `npm run dev:api`, `npm run build:api`.
 
 ## Database
-Create the database with `docs/database/sql/001_create_database.sql`, verify with `002_verify_database.sql`.
-Secrets only via user-secrets or environment variables (`Database__Password`).
+Start MongoDB locally (installed `mongod`, or `docker run -d --name trackify-mongo -p 27017:27017 mongo:8`). The database is created on first write; there is no create step. Verify with `mongosh "mongodb://localhost:27017/trackify_dev" --file docs/database/mongo/001_verify_database.js`.
+A connection string with credentials goes only in user-secrets or the environment (`Database__ConnectionString`).
 
-## EF Core migrations
-Install once: `dotnet tool install --global dotnet-ef`. After adding entities: `dotnet ef migrations add <Name> --project backend`, review the generated SQL, then `dotnet ef database update --project backend`. Never apply destructive migrations without approval. No entities exist yet, so no migration exists.
+## Schema changes
+There is no migration tool: MongoDB collections are created on first write. Index and data changes go in reviewed scripts and are documented in `docs/database/DATABASE_SCHEMA.md`. Never drop or reset a database or collection without approval. No collections exist yet.

@@ -1,29 +1,24 @@
-using Npgsql;
+using System.ComponentModel.DataAnnotations;
 
-namespace MyApp.Api.Configuration;
+namespace Trackify.Api.Configuration;
 
 /// <summary>
-/// PostgreSQL connection settings. Host/Port/Database live in appsettings.json.
-/// Username and Password must come from user-secrets or environment variables
-/// (Database__Username, Database__Password). Never commit them.
+/// MongoDB settings. <see cref="Name"/> lives in appsettings.json.
+/// <see cref="ConnectionString"/> may contain credentials (e.g. a MongoDB Atlas URI), so outside of local
+/// development it must come from user-secrets or the environment variable Database__ConnectionString.
+/// Never commit it.
 /// </summary>
 public sealed class DatabaseSettings
 {
     public const string SectionName = "Database";
 
-    public string Host { get; set; } = "localhost";
-    public int Port { get; set; } = 5432;
-    public string Database { get; set; } = "my_app_dev";
-    public string Username { get; set; } = "postgres";
-    public string Password { get; set; } = string.Empty;
+    [Required]
+    public string ConnectionString { get; set; } = "mongodb://localhost:27017";
 
-    public string BuildConnectionString() => new NpgsqlConnectionStringBuilder
-    {
-        Host = Host,
-        Port = Port,
-        Database = Database,
-        Username = Username,
-        Password = Password,
-        Timeout = 5, // seconds to wait for a connection, so an outage is reported quickly
-    }.ConnectionString;
+    [Required]
+    public string Name { get; set; } = "trackify_dev";
+
+    /// <summary>Seconds to wait for a reachable server, so an outage is reported quickly.</summary>
+    [Range(1, 60)]
+    public int ServerSelectionTimeoutSeconds { get; set; } = 5;
 }

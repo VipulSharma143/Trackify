@@ -7,7 +7,7 @@
 |---|---|
 | Mobile | React Native (community CLI, **no Expo**) + TypeScript; browser preview via React Native Web + Vite |
 | Backend | ASP.NET Core Web API, C#, .NET 10 LTS |
-| Database | PostgreSQL only, via EF Core + Npgsql |
+| Database | MongoDB only, via the official MongoDB .NET driver (`MongoDB.Driver`) |
 | Communication | REST + JSON (HTTPS in production) |
 | Repository | Single monorepo (mobile, backend, docs, scripts) |
 
@@ -15,13 +15,13 @@ If the .NET 10 SDK is unavailable, stop and report it. Never silently downgrade 
 
 ## Language rules
 - Mobile application source is **TypeScript only**: UI in `.tsx`, logic in `.ts`. No `.js`/`.jsx` app source. Tool-required config files may be JS.
-- Backend application code is **C#**. SQL scripts are `.sql`. Docs are Markdown.
-- No MongoDB, SQLite, MySQL, SQL Server. No second database.
+- Backend application code is **C#**. Database scripts are `.js` (mongosh). Docs are Markdown.
+- No PostgreSQL, SQLite, MySQL, SQL Server. No second database.
 
 ## Architecture boundaries
 - Backend is a modular monolith. No microservices.
 - Controllers are thin; business logic lives in services.
-- API contracts use DTOs; never return EF Core entities.
+- API contracts use DTOs; never return database documents or models.
 - Use async I/O and `CancellationToken`.
 - Do not create empty folders/classes just to match a diagram.
 

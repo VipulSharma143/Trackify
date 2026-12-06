@@ -10,8 +10,8 @@
 - Thin controllers, services hold logic, DTOs for contracts.
 - PascalCase types/members, `_camelCase` private fields, interfaces prefixed `I`.
 
-## SQL
-- `snake_case` identifiers, uppercase keywords, comment every script, never drop existing databases.
+## MongoDB scripts
+- `.js` for mongosh, comment every script, read-only by default, never drop existing databases or collections.
 
 ## General
 - Match existing style, keep changes minimal, no speculative code.

@@ -1,13 +1,14 @@
-using MyApp.Api.Services.Implementations;
-using MyApp.Api.Services.Interfaces;
+using Trackify.Api.Services.Implementations;
+using Trackify.Api.Services.Interfaces;
 
-namespace MyApp.Api.Extensions;
+namespace Trackify.Api.Extensions;
 
 public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddApplicationServices(this IServiceCollection services)
     {
-        services.AddScoped<IHealthService, HealthService>();
+        // Stateless and its dependencies are singletons, so one shared instance is enough.
+        services.AddSingleton<IHealthService, HealthService>();
         return services;
     }
 

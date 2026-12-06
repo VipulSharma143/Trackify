@@ -1,13 +1,15 @@
 # Database Relations
 
-**No business tables exist yet, therefore no relationships exist.**
+**No collections exist yet, therefore no relationships exist.**
 
 ## Rules for future relations
-- Declare foreign keys explicitly with a delete behavior chosen on purpose (default: restrict).
-- Document each relationship here: parent, child, cardinality, delete behavior, index.
-- Avoid many-to-many without an explicit join entity.
+- Decide on purpose, per relationship, between embedding (data is read together and bounded in size) and referencing by `<referenced>Id` (data is shared, large or changes independently).
+- MongoDB does not enforce references: the service layer owns consistency and decides what happens to dependents on delete (default: refuse to delete a parent that still has children).
+- Index every referencing field.
+- Document each relationship here: parent, child, embed or reference, cardinality, delete behavior, index.
+- Avoid many-to-many without an explicit link collection.
 
 ## Relationship table (empty)
-| Parent | Child | Cardinality | On delete |
-|---|---|---|---|
-| — | — | — | — |
+| Parent | Child | Embed / reference | Cardinality | On delete |
+|---|---|---|---|---|
+| — | — | — | — | — |

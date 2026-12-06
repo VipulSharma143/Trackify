@@ -43,7 +43,7 @@ const stack: ReadonlyArray<{ title: string; text: string }> = [
     text: 'React Native client with browser preview.',
   },
   { title: 'ASP.NET Core / C#', text: 'REST API (modular monolith).' },
-  { title: 'PostgreSQL', text: 'Relational database via EF Core and Npgsql.' },
+  { title: 'MongoDB', text: 'Document database via the MongoDB .NET driver.' },
 ];
 
 export function HomeScreen({ navigation }: Props): React.JSX.Element {
@@ -57,7 +57,10 @@ export function HomeScreen({ navigation }: Props): React.JSX.Element {
   return (
     <ScreenContainer>
       <Image source={logo} style={styles.logo} accessibilityLabel="App logo" />
-      <AppHeader title="My App" subtitle="Welcome to the project foundation." />
+      <AppHeader
+        title="Trackify"
+        subtitle="Welcome to the project foundation."
+      />
       {stack.map(item => (
         <AppCard key={item.title} title={item.title}>
           <Text style={styles.body}>{item.text}</Text>

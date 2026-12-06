@@ -6,7 +6,7 @@ on:
   workflow_call:
     inputs:
       run-smoke:
-        description: Run the API smoke tests against a PostgreSQL service container
+        description: Run the API smoke tests against a MongoDB service container
         type: boolean
         default: true
 
@@ -65,16 +65,6 @@ jobs:
           if grep -q "has the following vulnerable packages" vulnerable.txt; then
             echo "::error::Vulnerable NuGet packages found (see log)."; exit 1
           fi
-      - name: EF Core migrations (validated only when migrations exist)
-        if: ${{ hashFiles('backend/Migrations/**') != '' }}
-        run: |
-          dotnet tool install --global dotnet-ef --version "10.*"
-          dotnet ef migrations has-pending-model-changes --project backend --no-build --configuration Release
-          dotnet ef migrations script --idempotent --project backend --no-build --configuration Release --output migrations.sql
-          echo "Migration script generated: $(wc -l < migrations.sql) lines (not executed)."
-      - name: Note when no migrations exist
-        if: ${{ hashFiles('backend/Migrations/**') == '' }}
-        run: echo "No EF Core migrations exist yet; nothing to validate."
 
   config:
     name: Config
@@ -93,15 +83,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: my_app_dev
-          POSTGRES_HOST_AUTH_METHOD: trust # throwaway CI-only database, no password needed
+      mongodb:
+        image: mongo:8 # throwaway CI-only database, no authentication
         ports:
-          - 5432:5432
+          - 27017:27017
         options: >-
-          --health-cmd "pg_isready -U postgres"
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -114,19 +101,19 @@ jobs:
           dotnet-version: 10.0.x
       - name: Build
         run: dotnet build backend --configuration Release
-      - name: Start API with PostgreSQL available
+      - name: Start API with MongoDB available
         run: |
           export ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:5000
-          export Database__Host=localhost Database__Port=5432 Database__Database=my_app_dev Database__Username=postgres
-          nohup dotnet backend/bin/Release/net10.0/MyApp.Api.dll > api-up.log 2>&1 &
+          export Database__ConnectionString=mongodb://localhost:27017 Database__Name=trackify_dev
+          nohup dotnet backend/bin/Release/net10.0/Trackify.Api.dll > api-up.log 2>&1 &
           for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:5000/api/health && break; sleep 1; done
       - name: Smoke test (database up)
         run: bash scripts/api-smoke-test.sh http://127.0.0.1:5000 up
-      - name: Start second API instance with PostgreSQL unreachable
+      - name: Start second API instance with MongoDB unreachable
         run: |
           export ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://127.0.0.1:5001
-          export Database__Host=localhost Database__Port=5999 Database__Database=my_app_dev Database__Username=postgres
-          nohup dotnet backend/bin/Release/net10.0/MyApp.Api.dll > api-down.log 2>&1 &
+          export Database__ConnectionString=mongodb://localhost:27999 Database__Name=trackify_dev Database__ServerSelectionTimeoutSeconds=2
+          nohup dotnet backend/bin/Release/net10.0/Trackify.Api.dll > api-down.log 2>&1 &
           for i in $(seq 1 60); do curl -s -o /dev/null http://127.0.0.1:5001/api/health && break; sleep 1; done
       - name: Smoke test (database down, API must stay healthy)
         run: bash scripts/api-smoke-test.sh http://127.0.0.1:5001 down
