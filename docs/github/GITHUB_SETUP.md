@@ -48,7 +48,7 @@ Settings > Code security: enable Dependabot alerts and security updates, secret 
 | Hosting credentials (names depend on the hosting) | `production` environment secrets | Deployment |
 | Secret `RELEASE_PR_TOKEN` (optional) | Actions secrets | Lets the changelog PR trigger CI |
 
-No other secrets are needed. CI uses a throwaway PostgreSQL service container with no password.
+No other secrets are needed. CI uses a throwaway MongoDB service container with no authentication.
 
 ## 6. Verification checklist (to be executed by the owner with a second test account)
 Status: **NOT DONE**. These cannot be tested from the repository alone.

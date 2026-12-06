@@ -4,7 +4,7 @@ Production deployment is not configured yet. See [DEPLOYMENT.md](../../DEPLOYMEN
 
 ## Open decisions (not made yet)
 - Hosting for the API: not decided
-- Managed PostgreSQL: not decided
+- Managed MongoDB (e.g. Atlas or self-hosted): not decided
 - Mobile distribution (stores / internal): not decided
 - Secrets management: not decided
 - HTTPS / domain: not decided

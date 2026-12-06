@@ -28,6 +28,7 @@ No production release has been created yet. The first release will be `v1.0.0`.
 ### Changed
 - Browser preview port is now 5173 (Metro keeps 8081); backend CORS origin updated.
 - Replaced the earlier Expo-based mobile project with plain React Native.
+- Replaced PostgreSQL + EF Core + Npgsql with MongoDB (`MongoDB.Driver`): typed `Database` settings (`ConnectionString`, `Name`, `ServerSelectionTimeoutSeconds`) validated on startup, one shared `IMongoClient`/`IMongoDatabase`, `/api/health/database` now pings MongoDB, `HealthService` registered as a singleton, CI uses a MongoDB service container, `docs/database/sql/` replaced by `docs/database/mongo/`. **Not compiled or run.**
 
 ### Added (CI/CD and repository workflow)
 - GitHub Actions: reusable quality gate, `ci.yml`, `master-checks.yml`, `production-checks.yml`, `deploy-production.yml`, `release.yml`, `codeql.yml`; Dependabot; CODEOWNERS; PR and issue templates.

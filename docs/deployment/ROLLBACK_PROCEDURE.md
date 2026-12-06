@@ -15,9 +15,9 @@ If a release is broken, roll back first, investigate afterwards. Confirm with `/
 If the broken change is still in `main`, create a revert commit on `master` (`git revert <commit>`), merge it by PR, then promote `master` to `main` normally. Never force-push `main`.
 
 ## 4. Database rollback
-- Before every production migration: `pg_dump -Fc -h <host> -U <user> -d <database> -f backup-<date>.dump` and store it safely.
-- Prefer backward-compatible migrations so rolling the application back does not require a database rollback.
-- If a migration must be undone: restore into a new database with `pg_restore`, or apply a reviewed reverse script. Test the restore on a copy first. Never run destructive scripts against production without approval.
+- Before every production change to document shapes or indexes: `mongodump --uri "<connection string>" --db <database> --gzip --archive=backup-<date>.archive` (or take a provider snapshot) and store it safely.
+- Prefer backward-compatible changes so rolling the application back does not require a database rollback.
+- If a change must be undone: restore into a new database with `mongorestore --gzip --archive=<file> --nsFrom "<database>.*" --nsTo "<new_database>.*"`, or apply a reviewed reverse script. Test the restore on a copy first. Never run destructive scripts against production without approval.
 
 ## 5. Afterwards
 Write down what happened, add a test or check that would have caught it, and update this document.

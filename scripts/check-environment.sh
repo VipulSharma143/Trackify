@@ -12,7 +12,7 @@ report "Node.js" node --version
 report "npm" npm --version
 report ".NET SDK" dotnet --version
 report "Java" java -version
-report "PostgreSQL" psql --version
+report "MongoDB" mongosh --version
 report "Gradle/adb" adb --version
 if [ -n "${ANDROID_HOME:-}${ANDROID_SDK_ROOT:-}" ]; then
   echo "Android SDK    SET      ${ANDROID_HOME:-$ANDROID_SDK_ROOT}"

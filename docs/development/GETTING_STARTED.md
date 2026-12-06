@@ -3,7 +3,7 @@
 From zero to a running app. Helper scripts are described in [SCRIPTS.md](SCRIPTS.md); configuration details in the sections below.
 
 ## Prerequisites
-Node.js >= 22.11 and npm, .NET 10 SDK, PostgreSQL, Java 17+ (Android), Android Studio (Android), Xcode + CocoaPods (iOS, macOS only), `jq` and `curl` (for `scripts/validate-config.sh` and `scripts/api-smoke-test.sh`). Check your machine: `bash scripts/check-environment.sh`.
+Node.js >= 22.11 and npm, .NET 10 SDK, MongoDB (local install or Docker; `mongosh` optional), Java 17+ (Android), Android Studio (Android), Xcode + CocoaPods (iOS, macOS only), `jq` and `curl` (for `scripts/validate-config.sh` and `scripts/api-smoke-test.sh`). Check your machine: `bash scripts/check-environment.sh`.
 
 ## Installation
 ```
@@ -13,17 +13,16 @@ bash scripts/build.sh        # npm install, type-check, dotnet restore + build
 ```
 
 ## Local development setup
-1. Create the database: `sudo -u postgres psql -d postgres -f docs/database/sql/001_create_database.sql`
-2. Give the API its database login (stored outside the repo):
+1. Start MongoDB: a local `mongod`, or `docker run -d --name trackify-mongo -p 27017:27017 mongo:8`. The database `trackify_dev` is created on first write; there is no create step.
+2. Only if your MongoDB needs credentials (e.g. Atlas), give the API its connection string (stored outside the repo):
    ```
    cd backend
-   dotnet user-secrets set "Database:Username" "<user>"
-   dotnet user-secrets set "Database:Password" "<password>"
+   dotnet user-secrets set "Database:ConnectionString" "<connection string>"
    ```
-3. Verify with `psql -U <user> -d my_app_dev -f docs/database/sql/002_verify_database.sql`.
+3. Verify with `mongosh "mongodb://localhost:27017/trackify_dev" --file docs/database/mongo/001_verify_database.js`.
 
 ## Environment variables
-The backend reads configuration from `appsettings*.json`, user-secrets and environment variables. All variables are listed in [`.env.example`](../../.env.example) (no values): `Database__Host`, `Database__Port`, `Database__Database`, `Database__Username`, `Database__Password`, `Cors__AllowedOrigins__N`, `ASPNETCORE_ENVIRONMENT`, `ASPNETCORE_URLS`. The mobile app has no environment variables; its API address is in `mobile/src/constants/config.ts` (set `API_HOST_OVERRIDE` for a physical device). Never commit real values.
+The backend reads configuration from `appsettings*.json`, user-secrets and environment variables. All variables are listed in [`.env.example`](../../.env.example) (no values): `Database__ConnectionString`, `Database__Name`, `Database__ServerSelectionTimeoutSeconds`, `Cors__AllowedOrigins__N`, `ASPNETCORE_ENVIRONMENT`, `ASPNETCORE_URLS`. The mobile app has no environment variables; its API address is in `mobile/src/constants/config.ts` (set `API_HOST_OVERRIDE` for a physical device). Never commit real values.
 
 ## Running the application
 ```

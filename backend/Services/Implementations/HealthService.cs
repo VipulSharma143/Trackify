@@ -1,24 +1,25 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
-using Microsoft.EntityFrameworkCore;
-using Trackify.Api.Data;
+using MongoDB.Bson;
+using MongoDB.Driver;
 using Trackify.Api.DTOs.Responses;
 using Trackify.Api.Services.Interfaces;
 
 namespace Trackify.Api.Services.Implementations;
 
 public sealed class HealthService(
-    ApplicationDbContext dbContext,
+    IMongoDatabase database,
     IHostEnvironment environment,
     ILogger<HealthService> logger) : IHealthService
 {
     private const string ApplicationName = "trackify-api";
     private const string ApiVersion = "v1";
+    private const string DatabaseProvider = "MongoDB";
 
     private static readonly string Version =
         Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
 
-    // Does not touch the database, so it stays "Healthy" while PostgreSQL is down.
+    // Does not touch the database, so it stays "Healthy" while MongoDB is down.
     public HealthResponse GetHealth() =>
         new(HealthStatuses.Healthy, ApplicationName, Version, DateTime.UtcNow);
 
@@ -27,7 +28,8 @@ public sealed class HealthService(
         var connected = false;
         try
         {
-            connected = await dbContext.Database.CanConnectAsync(cancellationToken);
+            await database.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: cancellationToken);
+            connected = true;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -41,7 +43,7 @@ public sealed class HealthService(
 
         return new DatabaseHealthResponse(
             connected ? HealthStatuses.Healthy : HealthStatuses.Unhealthy,
-            dbContext.Database.ProviderName ?? "unknown",
+            DatabaseProvider,
             DateTime.UtcNow);
     }
 

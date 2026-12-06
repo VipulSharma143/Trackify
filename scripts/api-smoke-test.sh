@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Calls the three API endpoints and checks status codes and JSON fields.
 # Usage: scripts/api-smoke-test.sh <base-url> <up|down>
-#   up   : PostgreSQL reachable  -> /api/health/database must return 200 "Healthy"
-#   down : PostgreSQL unreachable -> /api/health must still return 200, /api/health/database must return 503 "Unhealthy"
+#   up   : MongoDB reachable  -> /api/health/database must return 200 "Healthy"
+#   down : MongoDB unreachable -> /api/health must still return 200, /api/health/database must return 503 "Unhealthy"
 set -uo pipefail
 BASE="${1:?base url required, e.g. http://localhost:5000}"
 MODE="${2:?mode required: up|down}"
@@ -23,7 +23,7 @@ jq -e '(.applicationName|length>0) and (.runtime|length>0) and (.version|length>
 code="$(get /api/health/database)"
 if [ "$MODE" = "up" ]; then
   [ "$code" = "200" ]; check "GET /api/health/database returns 200 when database is up" $?
-  jq -e '.status=="Healthy" and (.provider|test("Npgsql")) and (.timestamp|length>0)' /tmp/smoke-body.json >/dev/null; check "/api/health/database reports Healthy with Npgsql provider" $?
+  jq -e '.status=="Healthy" and (.provider=="MongoDB") and (.timestamp|length>0)' /tmp/smoke-body.json >/dev/null; check "/api/health/database reports Healthy with MongoDB provider" $?
 else
   [ "$code" = "503" ]; check "GET /api/health/database returns 503 when database is down" $?
   jq -e '.status=="Unhealthy"' /tmp/smoke-body.json >/dev/null; check "/api/health/database reports Unhealthy" $?

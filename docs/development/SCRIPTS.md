@@ -16,10 +16,10 @@ Recommended order for a new developer: `check-environment.sh` -> `build.sh` -> `
 ## `check-environment.sh` — check the system
 Usage: `bash scripts/check-environment.sh`
 
-Reports, for each tool, `OK` with its version or `MISSING`: Node.js, npm, .NET SDK, Java, PostgreSQL (`psql`), `adb`, the Android SDK (looks for `ANDROID_HOME` / `ANDROID_SDK_ROOT`), and Xcode tools (macOS only; shows `N/A` elsewhere). It installs nothing and changes no settings, so it is safe to run at any time. Run it first and fix anything marked `MISSING` that you need:
+Reports, for each tool, `OK` with its version or `MISSING`: Node.js, npm, .NET SDK, Java, MongoDB shell (`mongosh`), `adb`, the Android SDK (looks for `ANDROID_HOME` / `ANDROID_SDK_ROOT`), and Xcode tools (macOS only; shows `N/A` elsewhere). It installs nothing and changes no settings, so it is safe to run at any time. Run it first and fix anything marked `MISSING` that you need:
 - Node.js/npm and Java are needed for the mobile app (Java 17+ for Android).
 - .NET 10 SDK is needed for the backend.
-- PostgreSQL is needed for the database health endpoint.
+- A running MongoDB is needed for the database health endpoint (`mongosh` is only for the verification script).
 - `adb` and the Android SDK are needed only for Android.
 
 ## `build.sh` — install packages and build
@@ -70,12 +70,11 @@ Lists and then deletes (after you confirm; `-y` skips the question) only generat
 
 ## Database setup (used by the backend)
 ```
-sudo -u postgres psql -d postgres -f docs/database/sql/001_create_database.sql
+docker run -d --name trackify-mongo -p 27017:27017 mongo:8   # or a local mongod
 cd backend
-dotnet user-secrets set "Database:Username" "<user>"
-dotnet user-secrets set "Database:Password" "<password>"
+dotnet user-secrets set "Database:ConnectionString" "<connection string>"   # only if credentials are needed
 ```
-Verify with `psql -U <user> -d my_app_dev -f docs/database/sql/002_verify_database.sql`.
+Verify with `mongosh "mongodb://localhost:27017/trackify_dev" --file docs/database/mongo/001_verify_database.js`.
 
 ## npm shortcuts (project root)
 `npm run dev`, `start`, `android`, `ios`, `dev:api`, `build:api`, `typecheck`, `test`, `build:android` call the same underlying tools; the scripts above add checks and the multi-step flows.
