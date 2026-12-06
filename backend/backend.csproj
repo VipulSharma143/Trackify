@@ -13,7 +13,7 @@
        Commit the generated packages.lock.json / pin exact versions after the first successful restore. -->
   <ItemGroup>
     <PackageReference Include="MongoDB.Driver" Version="3.*" />
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="10.*" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="11.*" />
   </ItemGroup>
 
 </Project>
