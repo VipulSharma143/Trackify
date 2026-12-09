@@ -39,6 +39,7 @@ jobs:
         id: version
         env:
           RELEASE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+          FORCE_RELEASE_ON_ANY_COMMIT: 'true'
         run: bash scripts/release.sh
       - name: Update changelog, prune 2 old entries, and sync version across devices
         if: ${{ steps.version.outputs.release == 'true' }}
@@ -59,6 +60,8 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           npm ci --prefix mobile
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [ -d "$SDK_DIR/cmdline-tools" ]; then yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true; fi
           cd mobile/android
           chmod +x ./gradlew
           ./gradlew assembleRelease

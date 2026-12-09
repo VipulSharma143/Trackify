@@ -60,6 +60,7 @@ jobs:
         env:
           RELEASE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
           RELEASE_OUT_DIR: ${{ runner.temp }}/release-out
+          FORCE_RELEASE_ON_ANY_COMMIT: 'true'
         run: |
           bash scripts/release.sh | tee release-preview.txt
           {

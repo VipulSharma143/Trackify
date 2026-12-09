@@ -55,6 +55,8 @@ jobs:
           npm run build:web --prefix mobile
       - name: Build Android APK
         run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          if [ -d "$SDK_DIR/cmdline-tools" ]; then yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true; fi
           cd mobile/android
           chmod +x ./gradlew
           ./gradlew assembleRelease

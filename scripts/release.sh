@@ -17,6 +17,7 @@ set -euo pipefail
 
 DRY_RUN=0
 [ "${1:-}" = "--dry-run" ] && DRY_RUN=1
+FORCE_ANY="${FORCE_RELEASE_ON_ANY_COMMIT:-false}"
 OUT_DIR="${RELEASE_OUT_DIR:-release-out}"
 REPO_URL="${RELEASE_REPO_URL:-}"   # e.g. https://github.com/owner/repo (for compare links), optional
 HEAD_REF="${RELEASE_HEAD_REF:-HEAD}"
@@ -49,30 +50,41 @@ while IFS= read -r -d $'\x1e' record; do
   sha="${record%%$'\x1f'*}"; rest="${record#*$'\x1f'}"
   subject="${rest%%$'\x1f'*}"; body="${rest#*$'\x1f'}"
   short="${sha:0:7}"
-  [[ "$subject" =~ $SUBJECT_RE ]] || continue
-  type="${BASH_REMATCH[1]}"; scope="${BASH_REMATCH[3]}"; bang="${BASH_REMATCH[4]}"; desc="${BASH_REMATCH[5]}"
-  line="$desc"
-  [ -n "$scope" ] && line="**$scope:** $desc"
-  line="$line ($short)"
-  if [ -n "$bang" ] || printf '%s' "$body" | grep -qE '^BREAKING[ -]CHANGE:'; then
-    BREAKING+=("$line")
+  if [[ "$subject" =~ $SUBJECT_RE ]]; then
+    type="${BASH_REMATCH[1]}"; scope="${BASH_REMATCH[3]}"; bang="${BASH_REMATCH[4]}"; desc="${BASH_REMATCH[5]}"
+    line="$desc"
+    [ -n "$scope" ] && line="**$scope:** $desc"
+    line="$line ($short)"
+    if [ -n "$bang" ] || printf '%s' "$body" | grep -qE '^BREAKING[ -]CHANGE:'; then
+      BREAKING+=("$line")
+    fi
+    case "$type" in
+      feat) FEAT+=("$line") ;;
+      fix) FIX+=("$line") ;;
+      perf) PERF+=("$line") ;;
+      security) SEC+=("$line") ;;
+      deps) DEPS+=("$line") ;;
+      docs) DOCS+=("$line") ;;
+      refactor) REFACTOR+=("$line") ;;
+      *) OTHER+=("$line") ;;
+    esac
+  else
+    OTHER+=("$subject ($short)")
   fi
-  case "$type" in
-    feat) FEAT+=("$line") ;;
-    fix) FIX+=("$line") ;;
-    perf) PERF+=("$line") ;;
-    security) SEC+=("$line") ;;
-    deps) DEPS+=("$line") ;;
-    docs) DOCS+=("$line") ;;
-    refactor) REFACTOR+=("$line") ;;
-    *) OTHER+=("$line") ;;
-  esac
 done < <(git log --no-merges --format='%H%x1f%s%x1f%b%x1e' "$RANGE")
 
 BUMP="none"
 [ "${#FIX[@]}" -gt 0 ] || [ "${#PERF[@]}" -gt 0 ] || [ "${#SEC[@]}" -gt 0 ] || [ "${#DEPS[@]}" -gt 0 ] && BUMP="patch"
 [ "${#FEAT[@]}" -gt 0 ] && BUMP="minor"
 [ "${#BREAKING[@]}" -gt 0 ] && BUMP="major"
+
+COMMIT_COUNT="$(git rev-list --count "$RANGE" 2>/dev/null || echo 0)"
+if [ "$BUMP" = "none" ] && [ "$FORCE_ANY" = "true" ] && [ "$COMMIT_COUNT" -gt 0 ]; then
+  BUMP="patch"
+  if [ "${#DOCS[@]}" -eq 0 ] && [ "${#REFACTOR[@]}" -eq 0 ] && [ "${#OTHER[@]}" -eq 0 ]; then
+    OTHER+=("Release promotion to main (${HEAD_SHA:0:7})")
+  fi
+fi
 
 if [ "$BUMP" = "none" ]; then
   echo "No releasable commits (feat/fix/perf/security/deps/breaking) since ${LAST_TAG:-the beginning}."
@@ -114,6 +126,7 @@ BODY="$(
   section "Dependencies" "${DEPS[@]}"
   section "Changed" "${REFACTOR[@]}"
   section "Documentation" "${DOCS[@]}"
+  section "Other Changes" "${OTHER[@]}"
 )"
 
 if [ "$DRY_RUN" = 0 ]; then

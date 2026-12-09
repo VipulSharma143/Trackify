@@ -4,7 +4,7 @@
 Semantic Versioning `MAJOR.MINOR.PATCH` with tags `vMAJOR.MINOR.PATCH`:
 - `MAJOR` breaking changes, `MINOR` new features, `PATCH` fixes.
 - The first release is `v1.0.0`. Versions are computed automatically from Conventional Commits by `scripts/release.sh`; nobody picks a version by hand.
-- Only `feat`, `fix`, `perf`, `security`, `deps` and breaking commits create a release. If none exist since the last tag, no release is made.
+- In `release.yml` and `production-checks.yml` (`FORCE_RELEASE_ON_ANY_COMMIT=true`), every `master -> main` promotion with new commits creates at least a `PATCH` release (even for `docs`/`chore`/`refactor` commits), while `feat` creates a `MINOR` release and breaking changes create a `MAJOR` release. Running `scripts/release.sh` without `FORCE_RELEASE_ON_ANY_COMMIT=true` keeps strict Conventional Commit gating.
 
 ## How a release happens
 1. Maintainers open a PR `master` -> `main`. The **Production checks** workflow runs the full quality gate and shows a *release preview* (next version and notes) in the run summary.
