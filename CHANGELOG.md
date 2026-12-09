@@ -10,6 +10,20 @@ No production release has been created yet. The first release will be `v1.0.0`.
 
 <!-- release-entries -->
 
+## [1.0.0] - 2026-12-09
+
+### Breaking Changes
+- **backend:** replace PostgreSQL/EF Core with MongoDB (9630dcc)
+
+### Added
+- update Trackify with new changes and documentation (ccb208e)
+
+### Fixed
+- **mobile:** update cross-spawn to resolve critical audit advisory (6c9a92e)
+
+### Changed
+- **backend:** replace PostgreSQL/EF Core with MongoDB (9630dcc)
+
 ## Pre-release foundation work (before v1.0.0)
 
 ### Added
