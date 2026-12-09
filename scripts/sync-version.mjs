@@ -146,7 +146,8 @@ function backfillMissingGitTags(changelogText) {
   for (let i = 0; i < tags.length; i++) {
     const tag = tags[i];
     const ver = tag.replace(/^v/, '');
-    if (new RegExp(`^## \\[${ver.replace(/\./g, '\\.')}\\]`, 'm').test(changelogText)) {
+    const escapedVer = ver.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`^## \\[${escapedVer}\\]`, 'm').test(changelogText)) {
       continue;
     }
     const prevTag = tags[i + 1];
