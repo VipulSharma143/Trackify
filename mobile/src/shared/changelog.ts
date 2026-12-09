@@ -5,28 +5,10 @@ export type ChangelogEntry = {
   highlights: ReadonlyArray<string>;
 };
 
-export const SYNCED_VERSION = '1.0.1';
-export const SYNCED_BUILD_NUMBER = 10001;
+export const SYNCED_VERSION = '1.1.0';
+export const SYNCED_BUILD_NUMBER = 10100;
 
 export const CHANGELOG_ENTRIES: ReadonlyArray<ChangelogEntry> = [
-  {
-    version: '1.0.1',
-    date: '2026-12-09',
-    highlights: [
-      '**Branding & Identity**: New Trackify vector SVG mark (`TrackifyLogo`), cohesive SVG icon system (`AppIcon`), updated Android `mipmap-*` launcher icons, iOS `AppIcon.appiconset` PNGs, Vite `favicon.svg`, and updated native launch/splash styling.',
-      '**Dynamic Theme Engine**: `ThemeProvider` supporting `system`, `light`, and `dark` modes, 6 accent presets plus custom hex accent colours, centralized typography/spacing/elevation tokens, and instant persistence.',
-      '**Beta Onboarding & Startup**: Animated `SplashScreen`, 5-slide `OnboardingScreen` with custom SVG illustrations, explicit local-storage beta disclaimer, and `BetaBadge` indicators.',
-      '**Personal Finance Dashboard**: Interactive `DashboardScreen` with daily/weekly/monthly/yearly views, net cash flow, income/expense summary cards, remaining monthly budget, today/week/month spending, top categories, recent transactions, and drill-down sheets.',
-      '**Expense, Income & Recurring Management**: Unified `TransactionFormScreen` (add/edit/duplicate, tags, merchant, notes, date/time, optional recurring schedule), `TransactionsScreen` (debounced search, multi-facet `FilterPanel`, sort, pagination), `TransactionDetailScreen`, `CategoryManagerScreen` (default + custom categories), and `RecurringManagerScreen`.',
-      '**Interactive Analytics**: `AnalyticsScreen` with 10 interactive SVG charts (daily, weekly, monthly, yearly, income vs expenses, category-wise, spending distribution donut, payment method donut, monthly savings trend line, budget utilisation) and transaction drill-down sheets.',
-      '**Budgets, Smart Insights & Reminders**: `BudgetsScreen` (overall & category-specific monthly/weekly budgets, threshold alerts, deterministic insights from real user records) and `RemindersScreen`.',
-      '**Local-First Persistence & Future Group Architecture**: Versioned storage layer (`@react-native-async-storage/async-storage` on native, `localStorage` adapter on web) with zero mock transactions, JSON snapshot export, and Phase 9 group expense/split/settlement domain models (`group.types.ts`, `splitCalculator.ts`, `GroupRoadmapScreen`).',
-      '**In-App Release History**: `AboutScreen` now displays the synced version, build number, and current + previous changelog entries from `mobile/src/shared/changelog.ts`.',
-      '**Tests**: Expanded Jest suite to 7 suites (20 tests) covering theme contrast, formatting, local DB initialization/reset, financial calculations, recurring schedules, split math, and root app render.',
-      '**CI/CD & Release Automation**: Updated `release.yml`, `deploy-production.yml`, and `master-checks.yml` to build the Android release APK after all checks pass and attach both the APK and `CHANGELOG.md` to releases/artifacts.',
-      '**Version & Changelog Tooling**: Added `scripts/sync-version.mjs` (and `.sh`) to sync the changelog version across `package.json`, `mobile/package.json`, `mobile/package-lock.json`, Android `build.gradle`, iOS `project.pbxproj`, `backend/backend.csproj`, and device changelog data, plus `scripts/prune-changelog.mjs` (and `.sh`) to prune 2 old changelog entries during releases.',
-    ],
-  },
   {
     version: '1.0.0',
     date: '2026-12-09',
@@ -39,24 +21,12 @@ export const CHANGELOG_ENTRIES: ReadonlyArray<ChangelogEntry> = [
     ],
   },
   {
-    version: 'Pre-release foundation work (before v1.0.0)',
-    date: null,
+    version: '1.1.0',
+    date: '2026-12-09',
     highlights: [
-      'Documentation set, AGENTS.md/CONTRIBUTING.md, `.gitignore`, `.editorconfig`.',
-      '`mobile/`: plain React Native 0.88 (community CLI) TypeScript app with committed `android/` and `ios/` projects (`com.example.myapp`, portrait), no Expo.',
-      'Browser preview with react-native-web + Vite (`mobile/web/`).',
-      'Theme tokens, shared components, Home/Settings/About screens, React Navigation (native-stack) with web deep links.',
-      'API client (`fetch` with timeout), health/system services, `useApiHealth` hook, live status on Home.',
-      'Platform-specific files: `platform/apiHost.android.ts`, `assets/*/index.web.ts`; PNG logo and status icons.',
-      'Jest tests (`__tests__/`).',
-      '`backend/`: ASP.NET Core (.NET 10) API source with `/api/health`, `/api/health/database`, `/api/system/info`, EF Core + Npgsql context, CORS, Swagger, exception middleware. **Not compiled or run.**',
-      '`docs/database/sql/` create/verify scripts (not run).',
-      '`scripts/build.sh`, `clean.sh`, `start-dev.sh`, `start-app.sh`.',
-      'Root `package.json` scripts, `scripts/check-environment.sh`, `scripts/build-android-debug.sh`.',
-      'Browser preview port is now 5173 (Metro keeps 8081); backend CORS origin updated.',
-      'Replaced the earlier Expo-based mobile project with plain React Native.',
-      'Replaced PostgreSQL + EF Core + Npgsql with MongoDB (`MongoDB.Driver`): typed `Database` settings (`ConnectionString`, `Name`, `ServerSelectionTimeoutSeconds`) validated on startup, one shared `IMongoClient`/`IMongoDatabase`, `/api/health/database` now pings MongoDB, `HealthService` registered as a singleton, CI uses a MongoDB service container, `docs/database/sql/` replaced by `docs/database/mongo/`. **Not compiled or run.**',
-      'GitHub Actions: reusable quality gate, `ci.yml`, `master-checks.yml`, `production-checks.yml`, `deploy-production.yml`, `release.yml`, `codeql.yml`; Dependabot; CODEOWNERS; PR and issue templates.',
+      '**mobile:** build personal finance beta with INR default and APK release (c9158f2)',
+      'Potential fix for pull request finding \'CodeQL / Incomplete string escaping or encoding\' (2e57b3c)',
+      '- Add Trackify branding, dynamic light/dark/accent theme engine, splash, and beta onboarding - Implement Dashboard (Total Spent hero), Expense/Income CRUD, search/filter, Categories, Recurring, Budgets, Insights, and 10 interactive SVG charts - Default currency to INR (₹) with v1-to-v2 storage migration and centered symmetric bottom navigation - Configure Android debug bundle packaging (debuggableVariants = []) and CI/CD APK + version/changelog sync scripts (a4a8111)',
     ],
   },
 ];
