@@ -1,21 +1,21 @@
 # Database Schema
 
-**Database:** PostgreSQL (only). Access via EF Core + Npgsql.
+**Database:** MongoDB (only). Access via the official MongoDB .NET driver (`MongoDB.Driver`).
 
 ## Current state
-**No product or business tables exist yet.** The only objects are those EF Core creates itself if/when a migration is applied (`__EFMigrationsHistory`).
+**No collections exist yet.** MongoDB creates the database and collections on first write; nothing has to be created or migrated up front.
 
-## Naming conventions
-- Tables and columns: `snake_case`; tables plural (e.g. `order_items`).
-- Primary key: `id`. Foreign key: `<referenced_singular>_id`.
-- Indexes: `ix_<table>_<columns>`; unique: `ux_<table>_<columns>`.
-- Timestamps: `timestamptz`, stored in UTC (`created_at`, `updated_at`).
+## Naming conventions (defaults for the first feature; change them here if you decide otherwise)
+- Collections: plural, `snake_case` (e.g. `order_items`). Fields: `camelCase`.
+- Primary key: `_id` (`ObjectId` unless a feature needs another type). References to other documents: `<referenced>Id`.
+- Indexes: name them explicitly, `ix_<collection>_<fields>`; unique: `ux_<collection>_<fields>`.
+- Timestamps: stored in UTC (`createdAtUtc`, `updatedAtUtc`).
 
 ## Keys and indexes
-Choose keys deliberately per table (surrogate `uuid` or `bigint identity`). Index every foreign key and every frequently filtered column; document why.
+Choose keys deliberately per collection. Index every field used to look documents up or reference other documents, and every frequently filtered or sorted field; document why.
 
-## Migrations
-Workflow is in `docs/development/DEVELOPMENT_SETUP.md` (EF Core migrations section). Connection settings: `Database:Host/Port/Database` in `backend/appsettings.json`; `Database:Username/Password` via user-secrets or `Database__*` environment variables. Never apply destructive migrations or drop/reset a database without explicit approval.
+## Configuration
+Connection settings: `Database:Name` in `backend/appsettings.json`; `Database:ConnectionString` defaults to `mongodb://localhost:27017` and, when it contains credentials, comes from user-secrets or the `Database__ConnectionString` environment variable. Never drop or reset a database or collection without explicit approval. Verification script: `docs/database/mongo/001_verify_database.js`.
 
 ## Documenting future changes
-Every schema change must, in the same PR: add the migration, update this file and `DATABASE_RELATIONS.md`, and add a CHANGELOG entry.
+Every change to a collection's document shape or indexes must, in the same PR: update this file and `DATABASE_RELATIONS.md`, and add a CHANGELOG entry.

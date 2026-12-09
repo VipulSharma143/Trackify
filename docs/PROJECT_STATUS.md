@@ -7,7 +7,7 @@
 
 **Written but Not Verified**
 - Android Java shell (`MainActivity.java`, `MainApplication.java`): converted from Kotlin; never compiled (no Android SDK or Maven access in the authoring environment). Run `bash scripts/build.sh --android` and report any errors.
-- Backend C# (never compiled in the authoring environment; a local `dotnet build` on a machine with .NET 10 has to confirm it) and the `.sql` scripts.
+- Backend C# (never compiled in the authoring environment; a local `dotnet build` on a machine with .NET 10 has to confirm it) and the `mongosh` verification script. The PostgreSQL → MongoDB migration (MongoDB.Driver, the CI MongoDB service container) is likewise Not Verified.
 - GitHub Actions behavior on GitHub (no workflow has run), the ruleset JSON imports, and the release/changelog automation end to end.
 - Browser rendering, Android emulator/APK, iOS.
 

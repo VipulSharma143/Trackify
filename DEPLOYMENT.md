@@ -11,7 +11,7 @@
 Setting `DEPLOY_ENABLED=true` before the deploy step is implemented makes the pipeline **fail on purpose**, so a deployment can never be reported as successful when nothing was deployed.
 
 ## To enable deployment (owner tasks)
-1. Decide and document the hosting for the API, the web build, PostgreSQL and HTTPS (see the open decisions in [docs/deployment/DEPLOYMENT_GUIDE.md](docs/deployment/DEPLOYMENT_GUIDE.md)).
+1. Decide and document the hosting for the API, the web build, MongoDB and HTTPS (see the open decisions in [docs/deployment/DEPLOYMENT_GUIDE.md](docs/deployment/DEPLOYMENT_GUIDE.md)).
 2. Create the GitHub Environment `production` (Settings > Environments) with **required reviewers** for manual approval, and restrict it to the `main` branch.
 3. Add the needed secrets to that environment (names depend on the hosting choice; never commit them).
 4. Replace the `Deploy` step in `deploy-production.yml` with the real deployment commands, using the artifact `production-<sha>`.
@@ -19,11 +19,12 @@ Setting `DEPLOY_ENABLED=true` before the deploy step is implemented makes the pi
 6. Confirm the health-check step passes and a failed deployment shows as failed.
 
 ## Backend runtime configuration
-Environment variables are listed in [`.env.example`](.env.example): `Database__Host`, `Database__Port`, `Database__Database`, `Database__Username`, `Database__Password`, `Cors__AllowedOrigins__N`, plus `ASPNETCORE_ENVIRONMENT` and `ASPNETCORE_URLS`. In production, Swagger is off and HTTPS redirection is on; set `Cors__AllowedOrigins__0` to the real web origin.
+Environment variables are listed in [`.env.example`](.env.example): `Database__ConnectionString`, `Database__Name`, `Database__ServerSelectionTimeoutSeconds`, `Cors__AllowedOrigins__N`, plus `ASPNETCORE_ENVIRONMENT` and `ASPNETCORE_URLS`. In production, Swagger is off and HTTPS redirection is on; set `Cors__AllowedOrigins__0` to the real web origin.
 
 ## Database in production
-- CI never runs migrations against production. No EF Core migrations exist yet.
-- Before any production migration: take a backup (`pg_dump -Fc`), generate a reviewed script with `dotnet ef migrations script --idempotent`, apply it in a controlled step, and prefer backward-compatible (expand/contract) changes so the previous release keeps working.
+- CI never changes production data. There is no migration tool and no collections exist yet.
+- Before any production change to document shapes or indexes: take a backup (`mongodump`, or your provider's snapshot), apply a reviewed script in a controlled step, and prefer backward-compatible (expand/contract) changes so the previous release keeps working.
+- The production connection string (with credentials) is a secret: store it in the hosting platform's secret store, never in Git.
 - Backup and restore steps: [docs/deployment/ROLLBACK_PROCEDURE.md](docs/deployment/ROLLBACK_PROCEDURE.md).
 
 ## Environments

@@ -43,7 +43,7 @@ const stack: ReadonlyArray<{ title: string; text: string }> = [
     text: 'React Native client with browser preview.',
   },
   { title: 'ASP.NET Core / C#', text: 'REST API (modular monolith).' },
-  { title: 'PostgreSQL', text: 'Relational database via EF Core and Npgsql.' },
+  { title: 'MongoDB', text: 'Document database via the MongoDB .NET driver.' },
 ];
 
 export function HomeScreen({ navigation }: Props): React.JSX.Element {

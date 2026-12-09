@@ -13,7 +13,7 @@ public sealed class HealthController(IHealthService healthService) : ControllerB
     [ProducesResponseType(typeof(HealthResponse), StatusCodes.Status200OK)]
     public ActionResult<HealthResponse> Get() => Ok(healthService.GetHealth());
 
-    /// <summary>Database connectivity. Returns 503 when PostgreSQL cannot be reached.</summary>
+    /// <summary>Database connectivity. Returns 503 when MongoDB cannot be reached.</summary>
     [HttpGet("database")]
     [ProducesResponseType(typeof(DatabaseHealthResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(DatabaseHealthResponse), StatusCodes.Status503ServiceUnavailable)]

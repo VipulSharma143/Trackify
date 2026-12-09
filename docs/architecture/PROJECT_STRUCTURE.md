@@ -5,7 +5,7 @@ Every directory listed here exists and contains real files.
 | Path | Responsibility |
 |---|---|
 | `docs/` | Project documentation (architecture, database, api, development, decisions, deployment) |
-| `docs/database/sql/` | PostgreSQL create/verify scripts |
+| `docs/database/mongo/` | MongoDB verification script (mongosh) |
 | `scripts/` | `check-environment.sh`, `build-android-debug.sh` |
 | `mobile/` | React Native app (entry `index.js`, `App.tsx`), `android/`, `ios/` native projects (committed) |
 | `mobile/web/` | Browser preview entry: `index.html`, `main.tsx`, `vite.config.ts` |
@@ -20,6 +20,6 @@ Every directory listed here exists and contains real files.
 | `mobile/src/theme`, `types`, `utils` | Design tokens, TypeScript types, small helpers |
 | `backend/` | ASP.NET Core Web API (`Program.cs`, `backend.csproj`) |
 | `backend/Controllers`, `Services/{Interfaces,Implementations}`, `DTOs/Responses` | HTTP endpoints, business logic, contracts |
-| `backend/Data`, `Configuration`, `Extensions`, `Middleware`, `Properties` | EF Core context, typed settings, DI helpers, exception middleware, launch settings |
+| `backend/Configuration`, `Extensions`, `Middleware`, `Properties` | Typed settings (incl. MongoDB), DI helpers (incl. MongoDB client registration), exception middleware, launch settings |
 
 Not created on purpose (no content yet): `backend/Models`, `Repositories`, `Validators`, `DTOs/Requests`, `mobile/src/assets/fonts`. Add them with the first feature that needs them.

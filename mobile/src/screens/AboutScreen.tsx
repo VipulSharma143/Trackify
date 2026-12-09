@@ -17,8 +17,7 @@ export function AboutScreen(): React.JSX.Element {
       </AppCard>
       <AppCard title="Technology stack">
         <Text style={styles.body}>
-          React Native, TypeScript · ASP.NET Core, C# · PostgreSQL, EF Core,
-          Npgsql
+          React Native, TypeScript · ASP.NET Core, C# · MongoDB
         </Text>
       </AppCard>
       <AppCard title="Development status">

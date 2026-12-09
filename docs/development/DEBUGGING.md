@@ -9,7 +9,7 @@
 | Gradle build errors | Re-run `cd mobile/android && ./gradlew assembleDebug --stacktrace`; check SDK/JDK versions. |
 | .NET logs / breakpoints | Console output of `npm run dev:api`; attach a debugger in VS / Rider / VS Code C# Dev Kit. |
 | Swagger testing | `http://localhost:5000/swagger` in Development. |
-| PostgreSQL connection errors | Check the server is running, host/port, credentials from user-secrets/env vars, `psql` login. Run `docs/database/sql/002_verify_database.sql`. |
+| MongoDB connection errors | Check the server is running, the connection string (user-secrets / `Database__ConnectionString`) and the database name. `/api/health/database` returns 503 after `ServerSelectionTimeoutSeconds` (default 5) when the server is unreachable. Run `docs/database/mongo/001_verify_database.js` with `mongosh`. |
 | CORS issues | Browser console shows blocked origin; add the web origin to the backend's configured development origins. |
 | Android emulator networking | The host is `10.0.2.2`, not `localhost`. |
 | Physical device networking | Use the computer's LAN IP; same network; allow the port in the firewall. |

@@ -14,10 +14,11 @@ done
 # No credentials or connection strings in committed settings files.
 for f in backend/appsettings*.json; do
   if jq -e '.ConnectionStrings' "$f" >/dev/null 2>&1; then fail "$f contains ConnectionStrings (use environment variables or user-secrets)"; fi
-  pw="$(jq -r '.Database.Password // ""' "$f")"
-  [ -z "$pw" ] && ok "$f has no Database:Password" || fail "$f contains a Database:Password value"
-  user="$(jq -r '.Database.Username // ""' "$f")"
-  [ -z "$user" ] && ok "$f has no Database:Username" || fail "$f contains a Database:Username value"
+  cs="$(jq -r '.Database.ConnectionString // ""' "$f")"
+  case "$cs" in
+    *@*) fail "$f contains a Database:ConnectionString with credentials" ;;
+    *)   ok "$f has no credentials in Database:ConnectionString" ;;
+  esac
 done
 
 # Production CORS must be restrictive.
@@ -30,7 +31,7 @@ fi
 # .env.example must exist and hold no secret values.
 if [ -f .env.example ]; then
   ok ".env.example exists"
-  if grep -E '^(Database__Password|Database__Username)=.+' .env.example >/dev/null; then fail ".env.example contains a credential value"; else ok ".env.example has no credential values"; fi
+  if grep -E '^Database__ConnectionString=.*@' .env.example >/dev/null; then fail ".env.example contains a credential value"; else ok ".env.example has no credential values"; fi
 else
   fail ".env.example is missing"
 fi
@@ -43,7 +44,7 @@ else
 fi
 
 # Environment variable names documented in .env.example must exist in backend settings classes.
-for key in Host Port Database Username Password; do
+for key in ConnectionString Name ServerSelectionTimeoutSeconds; do
   grep -q "public .* $key " backend/Configuration/DatabaseSettings.cs && ok "Database__$key matches DatabaseSettings.$key" || fail "Database__$key missing in DatabaseSettings"
 done
 

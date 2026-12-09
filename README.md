@@ -1,6 +1,6 @@
 # Trackify
 
-Cross-platform mobile app (Android, iOS, browser) with an ASP.NET Core API and PostgreSQL.
+Cross-platform mobile app (Android, iOS, browser) with an ASP.NET Core API and MongoDB.
 **Foundation stage: no product features yet.**
 
 ## Quick start
@@ -14,14 +14,14 @@ bash scripts/start-dev.sh           # API http://localhost:5000/swagger + app ht
 Database login and other first-time setup: [Getting started](docs/development/GETTING_STARTED.md).
 
 ## About
-**Purpose:** a clean, runnable, verifiable base to build features on. **Includes:** one React Native codebase for Android, iOS and the browser, sample screens, a REST API with health/system endpoints and Swagger, PostgreSQL via EF Core, helper scripts, CI/CD and release automation.
+**Purpose:** a clean, runnable, verifiable base to build features on. **Includes:** one React Native codebase for Android, iOS and the browser, sample screens, a REST API with health/system endpoints and Swagger, MongoDB via the official .NET driver, helper scripts, CI/CD and release automation.
 **Not included yet:** authentication, payments, chat, notifications, analytics, file uploads ([planned features](FUTURE_FEATURES.md)).
 
 ## Getting started
 [Prerequisites](docs/development/GETTING_STARTED.md#prerequisites) · [Installation](docs/development/GETTING_STARTED.md#installation) · [Local setup](docs/development/GETTING_STARTED.md#local-development-setup) · [Environment variables](docs/development/GETTING_STARTED.md#environment-variables) · [Running the app](docs/development/GETTING_STARTED.md#running-the-application) · [Scripts](docs/development/SCRIPTS.md) · [Troubleshooting](docs/development/TROUBLESHOOTING.md)
 
 ## Technology and architecture
-React Native + TypeScript (React Native Web + Vite for the browser) · ASP.NET Core Web API (C#, .NET 10) · PostgreSQL, EF Core, Npgsql · REST/JSON · GitHub Actions.
+React Native + TypeScript (React Native Web + Vite for the browser) · ASP.NET Core Web API (C#, .NET 10) · MongoDB (MongoDB.Driver) · REST/JSON · GitHub Actions.
 
 ```
 .github/   workflows, rulesets, templates      mobile/    React Native app (+ android/, ios/, web/)
