@@ -12,8 +12,11 @@ Semantic Versioning `MAJOR.MINOR.PATCH` with tags `vMAJOR.MINOR.PATCH`:
 3. The merge to `main` starts **Deploy production**: quality gate, build artifacts, deploy (only if `DEPLOY_ENABLED` is `true`, see [DEPLOYMENT.md](DEPLOYMENT.md)), then the **Release** workflow.
 4. **Release** (`.github/workflows/release.yml`):
    - computes the version and notes with `scripts/release.sh`,
-   - creates the git tag and the GitHub Release (notes grouped: Breaking Changes, Added, Fixed, Security, Performance, Dependencies, Changed, Documentation, with commit and PR references),
-   - opens a PR into `master` that adds the entry to `CHANGELOG.md` (branch `docs/changelog-vX.Y.Z`).
+   - inserts the new entry into `CHANGELOG.md` and prunes 2 old changelog entries via `scripts/prune-changelog.mjs` (keeping at least the 2 most recent entries),
+   - syncs the version across all platforms (`package.json`, `mobile/package.json`, `mobile/package-lock.json`, `mobile/android/app/build.gradle`, `mobile/ios/MyApp.xcodeproj/project.pbxproj`, `backend/backend.csproj`) and generates `mobile/src/shared/changelog.ts` (current + previous changelogs) via `scripts/sync-version.mjs`,
+   - builds the version-synced Android release APK (`trackify-vX.Y.Z.apk`),
+   - creates the git tag and the GitHub Release with the APK and changelog attached,
+   - opens a PR into `master` with the updated/pruned `CHANGELOG.md` and synced version files (branch `docs/changelog-vX.Y.Z`).
 5. Merge the changelog PR into `master` (if its checks did not start, close and reopen it; see below).
 
 ## Safety guarantees

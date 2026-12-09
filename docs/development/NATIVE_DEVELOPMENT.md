@@ -7,7 +7,7 @@ The Android app shell is written in **Java** (`MainActivity.java`, `MainApplicat
 
 - Install Android Studio; in SDK Manager install an SDK Platform and Build-Tools; use JDK 17+.
 - Set `ANDROID_HOME` (Linux `~/Android/Sdk`, macOS `~/Library/Android/sdk`) and add `platform-tools` to `PATH`.
-- Emulator: Device Manager -> Create Device -> start it, then `npm run android`.
+- Emulator: Device Manager -> Create Device -> start it, then either click **Run** in Android Studio (`debuggableVariants = []` bundles `index.android.bundle` automatically) or run `npm run android:metro` (which sets `adb reverse tcp:8081 tcp:8081` and starts Metro) + `npm run android`.
 - Physical device: enable Developer options and **USB debugging**, connect, accept the prompt, check `adb devices`, then `adb reverse tcp:8081 tcp:8081`. For the API set `API_HOST_OVERRIDE` in `mobile/src/constants/config.ts` to your computer's LAN IP.
 - The emulator reaches the host as `10.0.2.2` (handled by `src/platform/apiHost.android.ts`).
 
@@ -18,7 +18,10 @@ The Android app shell is written in **Java** (`MainActivity.java`, `MainApplicat
 - The simulator reaches the Mac as `localhost` (default `apiHost.ts`). A physical iPhone needs the LAN IP and an App Transport Security exception for plain HTTP in development.
 
 ## Platform-specific code
-Metro and Vite pick `Name.android.ts`, `Name.ios.ts` or `Name.web.ts` before `Name.ts`. Current uses: `platform/apiHost.android.ts`, `assets/*/index.web.ts`.
+Metro and Vite pick `Name.android.ts`, `Name.ios.ts` or `Name.web.ts` before `Name.ts`. Current uses: `platform/apiHost.android.ts`, `assets/*/index.web.ts`, `storage/storageDriver.web.ts`, `services/notification.service.web.ts`.
+
+## Branding & native assets
+Android `mipmap-*` launcher icons (`ic_launcher.png`, `ic_launcher_round.png`), Android `values/colors.xml` + `values/styles.xml` splash background, iOS `AppIcon.appiconset`, and iOS `LaunchScreen.storyboard` were updated with Trackify Beta branding while preserving `com.example.myapp` / `MyApp` identifiers until store release.
 
 ## Troubleshooting
 - "SDK location not found": set `ANDROID_HOME`.

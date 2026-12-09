@@ -1,7 +1,7 @@
 # Trackify
 
-Cross-platform mobile app (Android, iOS, browser) with an ASP.NET Core API and MongoDB.
-**Foundation stage: no product features yet.**
+Cross-platform personal finance & expense management app (Android, iOS, browser) with a local-first beta ledger and an ASP.NET Core + MongoDB cloud-sync foundation.
+**Beta stage: local-first personal finance features implemented on mobile/web.**
 
 ## Quick start
 ```bash
@@ -45,5 +45,5 @@ Versions follow [Semantic Versioning](RELEASE_PROCESS.md#versioning) and are cre
 [Security policy](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Contributing](CONTRIBUTING.md) · [AI agent rules](AGENTS.md)
 
 ## Status and support
-Mobile app checks pass; the backend, the GitHub workflows and the GitHub settings are written but not yet verified. Details: [Project status](docs/PROJECT_STATUS.md) · [All documentation](docs/README.md).
+Mobile personal-finance beta checks (`typecheck`, `lint`, `format:check`, 7 Jest suites / 20 tests, `build:web`) pass locally; Android APK, iOS native builds, and the backend `.NET 10` build were not compiled in this environment. Details: [Project status](docs/PROJECT_STATUS.md) · [All documentation](docs/README.md).
 Questions and bugs: open a GitHub issue (templates provided). Contact: Vipul Sharma, vipulxharma@gmail.com. Security issues: [SECURITY.md](SECURITY.md).

@@ -11,6 +11,8 @@ Recommended order for a new developer: `check-environment.sh` -> `build.sh` -> `
 | `start-dev.sh` | Run the API and browser app, open the browser | No |
 | `start-app.sh` | Run the Android app on a device or emulator | Builds the Android app |
 | `build-android-debug.sh` | Build a debug APK | Yes (Gradle output) |
+| `sync-version.mjs` / `.sh` | Sync changelog/release version across all platforms + previous changelogs to app | Yes (updates version configs & `changelog.ts`) |
+| `prune-changelog.mjs` / `.sh` | Remove 2 old changelog entries from `CHANGELOG.md` | Yes (prunes old sections) |
 | `clean.sh` | Delete generated folders before sharing | Yes (deletes) |
 
 ## `check-environment.sh` — check the system

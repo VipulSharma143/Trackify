@@ -1,4 +1,4 @@
-# Release automation: version tag, GitHub Release, release notes and a changelog PR.
+# Release automation: version tag, synced device versions, pruned changelog, release APK, GitHub Release, and changelog PR.
 # Triggers: called by deploy-production.yml after a successful production run on main, or manually (main only).
 # Safe to re-run: it does nothing when the commit is already tagged, and skips an existing release.
 name: Release
@@ -20,17 +20,59 @@ jobs:
     name: Release
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # full history and tags are needed to compute the version
           token: ${{ secrets.RELEASE_PR_TOKEN || github.token }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
       - name: Compute next version and notes
         id: version
         env:
           RELEASE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
         run: bash scripts/release.sh
+      - name: Update changelog, prune 2 old entries, and sync version across devices
+        if: ${{ steps.version.outputs.release == 'true' }}
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if ! grep -q "^## \[$VERSION\]" CHANGELOG.md; then
+            awk -v f=release-out/changelog-entry.md '{print} /<!-- release-entries -->/ {print ""; while ((getline l < f) > 0) print l}' CHANGELOG.md > CHANGELOG.new
+            mv CHANGELOG.new CHANGELOG.md
+          fi
+          node scripts/prune-changelog.mjs --remove 2 --keep-min 2
+          node scripts/sync-version.mjs "$VERSION" --backfill-tags
+          cp CHANGELOG.md "release-out/CHANGELOG-$TAG.md"
+      - name: Build release Android APK with synced version and changelog
+        if: ${{ steps.version.outputs.release == 'true' }}
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          npm ci --prefix mobile
+          cd mobile/android
+          chmod +x ./gradlew
+          ./gradlew assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "../../release-out/trackify-$TAG.apk"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ steps.version.outputs.release == 'true' }}
+        with:
+          name: release-apk-${{ steps.version.outputs.tag }}
+          path: |
+            release-out/trackify-${{ steps.version.outputs.tag }}.apk
+            release-out/CHANGELOG-${{ steps.version.outputs.tag }}.md
+            release-out/release-notes.md
+          if-no-files-found: error
+          retention-days: 90
       - name: Create tag and GitHub Release
         if: ${{ steps.version.outputs.release == 'true' }}
         env:
@@ -40,9 +82,14 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists; skipping."
           else
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file release-out/release-notes.md
+            gh release create "$TAG" \
+              "release-out/trackify-$TAG.apk" \
+              "release-out/CHANGELOG-$TAG.md" \
+              --target "$GITHUB_SHA" \
+              --title "$TAG" \
+              --notes-file release-out/release-notes.md
           fi
-      - name: Open changelog pull request into master
+      - name: Open changelog and version sync pull request into master
         if: ${{ steps.version.outputs.release == 'true' }}
         continue-on-error: true
         env:
@@ -55,14 +102,23 @@ jobs:
           BRANCH="docs/changelog-$TAG"
           git fetch origin master
           git checkout -B "$BRANCH" origin/master
-          if grep -q "^## \[$VERSION\]" CHANGELOG.md; then echo "CHANGELOG already contains $VERSION"; exit 0; fi
-          awk -v f=release-out/changelog-entry.md '{print} /<!-- release-entries -->/ {print ""; while ((getline l < f) > 0) print l}' CHANGELOG.md > CHANGELOG.new
-          mv CHANGELOG.new CHANGELOG.md
-          git add CHANGELOG.md
-          git commit -m "docs(changelog): add $TAG"
+          if ! grep -q "^## \[$VERSION\]" CHANGELOG.md; then
+            awk -v f=release-out/changelog-entry.md '{print} /<!-- release-entries -->/ {print ""; while ((getline l < f) > 0) print l}' CHANGELOG.md > CHANGELOG.new
+            mv CHANGELOG.new CHANGELOG.md
+          fi
+          node scripts/prune-changelog.mjs --remove 2 --keep-min 2
+          node scripts/sync-version.mjs "$VERSION" --backfill-tags
+          git add CHANGELOG.md package.json mobile/package.json mobile/package-lock.json \
+            mobile/android/app/build.gradle mobile/ios/MyApp.xcodeproj/project.pbxproj \
+            backend/backend.csproj mobile/src/shared/changelog.ts
+          if git diff --cached --quiet; then
+            echo "No changelog or version updates to commit."
+            exit 0
+          fi
+          git commit -m "docs(changelog): add $TAG and sync device versions"
           git push --force-with-lease origin "$BRANCH"
           gh pr create --base master --head "$BRANCH" --title "docs(changelog): add $TAG" \
-            --body "Generated by the release workflow. If required checks do not start, close and reopen this PR (PRs opened with the default token do not trigger workflows; set the optional RELEASE_PR_TOKEN secret to avoid this)." \
+            --body "Generated by the release workflow. Includes the $TAG changelog entry, pruning of 2 old changelog entries when >2 exist, and synced versions across all targets. If required checks do not start, close and reopen this PR (PRs opened with the default token do not trigger workflows; set the optional RELEASE_PR_TOKEN secret to avoid this)." \
             || echo "A changelog PR for $TAG may already exist."
       - name: Summary
         if: ${{ always() }}
