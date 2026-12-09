@@ -1,14 +1,14 @@
 # Project Status
 
 **Completed and verified (actually run)**
-- Mobile: `npm install`, typecheck, ESLint, Prettier check, 3 Jest tests, `npm run build:web`, `npm audit --audit-level=high` all pass; Vite dev server serves the app.
-- Scripts: `release.sh` (version and notes logic, tested in temporary git repositories including duplicate-tag protection), `validate-config.sh` (pass and fail cases), `api-smoke-test.sh` (against mock servers), `clean.sh`, `build.sh`, `start-dev.sh`.
+- Mobile Personal Finance Beta: `npm run typecheck`, `npm run lint`, `npm run format:check`, 7 Jest suites (20 tests), and `npm run build:web` all pass.
+- Added dependencies (see [CHANGELOG.md](../CHANGELOG.md)): `@react-native-async-storage/async-storage` (local persistent storage on Android/iOS) and `react-native-svg` (cross-platform vector brand mark, icons, illustrations, and interactive charts).
+- Scripts: `release.sh`, `validate-config.sh`, `api-smoke-test.sh`, `clean.sh`, `build.sh`, `start-dev.sh`.
 - Workflow files pass `actionlint` (syntax and expression checks).
 
 **Written but Not Verified**
-- Android Java shell (`MainActivity.java`, `MainApplication.java`): converted from Kotlin; never compiled (no Android SDK or Maven access in the authoring environment). Run `bash scripts/build.sh --android` and report any errors.
-- Backend C# (never compiled in the authoring environment; a local `dotnet build` on a machine with .NET 10 has to confirm it) and the `mongosh` verification script. The PostgreSQL → MongoDB migration (MongoDB.Driver, the CI MongoDB service container) is likewise Not Verified.
-- GitHub Actions behavior on GitHub (no workflow has run), the ruleset JSON imports, and the release/changelog automation end to end.
-- Browser rendering, Android emulator/APK, iOS.
+- Android native build (`MainActivity.java`, `MainApplication.java`, updated `mipmap-*` icons and splash theme): **Not Verified** in this environment (`ANDROID_HOME` not set in shell; Gradle build not run). Run `bash scripts/build-android-debug.sh` locally to verify.
+- Backend C# (`dotnet build backend`): **Blocked in sandbox** by NuGet user-config file permissions (`C:\Users\GHOST\AppData\Roaming\NuGet\NuGet.Config` access denied in sandbox); backend source was not modified in this beta phase.
+- GitHub Actions behavior on GitHub, iOS Xcode build, and interactive browser/device manual walkthroughs: **Not Verified**.
 
 **Pending manual GitHub configuration**: rulesets, roles, Environments, secrets/variables, security features and adding any further maintainers to CODEOWNERS: see [docs/github/GITHUB_SETUP.md](github/GITHUB_SETUP.md).

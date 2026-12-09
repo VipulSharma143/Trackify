@@ -10,4 +10,4 @@ Manual equivalent: `cd mobile/android && ./gradlew assembleDebug`
 
 Output: `mobile/android/app/build/outputs/apk/debug/app-debug.apk`
 
-The script exits with a clear message if `mobile/android/gradlew`, the Android SDK (`ANDROID_HOME`) or Java is missing. A debug build loads JavaScript from Metro (`npm run start`), so keep Metro running (and use `adb reverse tcp:8081 tcp:8081` on a device) when launching it.
+The script exits with a clear message if `mobile/android/gradlew`, the Android SDK (`ANDROID_HOME`) or Java is missing. Debug builds also package `index.android.bundle` (`debuggableVariants = []` in `mobile/android/app/build.gradle`) so launching directly from Android Studio works without Metro, while still supporting live Metro Fast Refresh when `npm run start --prefix mobile` and `adb reverse tcp:8081 tcp:8081` (or `npm run android:metro`) are active.

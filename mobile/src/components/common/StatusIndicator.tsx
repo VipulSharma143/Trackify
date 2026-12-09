@@ -1,8 +1,6 @@
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { statusIcons } from '../../assets/icons';
-import { colors } from '../../theme/colors';
-import { spacing } from '../../theme/spacing';
-import { typography } from '../../theme/typography';
+import { useTheme } from '../../theme/ThemeContext';
 
 export type StatusLevel = 'ok' | 'warning' | 'error' | 'neutral';
 
@@ -24,15 +22,28 @@ export function StatusIndicator({
   status,
   detail,
 }: StatusIndicatorProps): React.JSX.Element {
+  const { colors, spacing, typography } = useTheme();
+
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, { marginBottom: spacing.xs }]}>
       <Image
         source={iconFor[status]}
-        style={styles.icon}
+        style={[styles.icon, { marginRight: spacing.sm }]}
         accessibilityIgnoresInvertColors
       />
-      <Text style={styles.label}>{label}</Text>
-      {detail ? <Text style={styles.detail}>{detail}</Text> : null}
+      <Text
+        style={[
+          typography.bodyStrong,
+          { color: colors.text, marginRight: spacing.sm },
+        ]}
+      >
+        {label}
+      </Text>
+      {detail ? (
+        <Text style={[typography.caption, { color: colors.textMuted }]}>
+          {detail}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -42,14 +53,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    marginBottom: spacing.xs,
   },
-  icon: { width: 18, height: 18, marginRight: spacing.sm },
-  label: {
-    ...typography.body,
-    color: colors.text,
-    fontWeight: '600',
-    marginRight: spacing.sm,
-  },
-  detail: { ...typography.caption, color: colors.textMuted },
+  icon: { width: 18, height: 18 },
 });

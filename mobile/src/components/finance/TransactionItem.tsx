@@ -1,0 +1,157 @@
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTheme } from '../../theme/ThemeContext';
+import type {
+  Category,
+  CurrencyCode,
+  PaymentMethod,
+  Transaction,
+} from '../../types/finance.types';
+import { formatCurrency, formatDateTime } from '../../utils/format';
+import { AppIcon } from '../common/AppIcon';
+import { StatusDot } from '../common/DotMatrix';
+
+type TransactionItemProps = {
+  transaction: Transaction;
+  category?: Category;
+  paymentMethod?: PaymentMethod;
+  currency: CurrencyCode;
+  onPress?: () => void;
+};
+
+export function TransactionItem({
+  transaction,
+  category,
+  paymentMethod,
+  currency,
+  onPress,
+}: TransactionItemProps): React.JSX.Element {
+  const { colors, radius, spacing, typography } = useTheme();
+  const isIncome = transaction.type === 'income';
+  const dotColor = isIncome ? colors.income : colors.primary;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          borderRadius: radius.md,
+          padding: spacing.sm + 4,
+          marginBottom: spacing.sm,
+          opacity: pressed ? 0.82 : 1,
+        },
+      ]}
+    >
+      <View
+        style={[
+          styles.iconCircle,
+          {
+            backgroundColor: colors.surfaceMuted,
+            borderColor: colors.border,
+            borderRadius: radius.pill,
+            marginRight: spacing.sm + 4,
+          },
+        ]}
+      >
+        <AppIcon
+          name={category?.icon ?? (isIncome ? 'arrow-down' : 'tag')}
+          size={15}
+          color={colors.text}
+        />
+      </View>
+
+      <View style={styles.meta}>
+        <View style={styles.titleLine}>
+          <Text
+            style={[
+              typography.bodyStrong,
+              { color: colors.text, flexShrink: 1 },
+            ]}
+            numberOfLines={1}
+          >
+            {transaction.title}
+          </Text>
+          {transaction.recurringRuleId ? (
+            <View style={{ marginLeft: 6 }}>
+              <AppIcon name="repeat" size={12} color={colors.primary} />
+            </View>
+          ) : null}
+        </View>
+        <Text
+          style={[
+            typography.caption,
+            { color: colors.textMuted, marginTop: 2 },
+          ]}
+          numberOfLines={1}
+        >
+          {category?.name ?? 'Uncategorized'}
+          {paymentMethod ? ` · ${paymentMethod.name}` : ''}
+          {transaction.merchant ? ` · ${transaction.merchant}` : ''}
+        </Text>
+        <Text
+          style={[typography.micro, { color: colors.textMuted, marginTop: 2 }]}
+        >
+          {formatDateTime(transaction.occurredAtIso)}
+        </Text>
+      </View>
+
+      <View style={styles.amountCol}>
+        <Text
+          style={[
+            typography.amountRow,
+            { color: isIncome ? colors.income : colors.text },
+          ]}
+        >
+          {formatCurrency(transaction.amount, currency, {
+            signed: isIncome,
+          })}
+        </Text>
+        <View style={styles.typePill}>
+          <StatusDot color={dotColor} size={5} />
+          <Text
+            style={[
+              typography.micro,
+              { color: colors.textMuted, marginLeft: 4 },
+            ]}
+          >
+            {isIncome ? 'IN' : 'SPENT'}
+          </Text>
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+  },
+  iconCircle: {
+    width: 36,
+    height: 36,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  meta: {
+    flex: 1,
+    marginRight: 8,
+  },
+  titleLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  amountCol: {
+    alignItems: 'flex-end',
+  },
+  typePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 3,
+  },
+});
