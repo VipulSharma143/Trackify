@@ -1,24 +1,23 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useState } from 'react';
-import {
-  Platform,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { AppButton } from '../components/common/AppButton';
 import { AppCard } from '../components/common/AppCard';
 import { AppHeader } from '../components/common/AppHeader';
 import { AppIcon } from '../components/common/AppIcon';
-import { BetaBadge } from '../components/common/BetaBadge';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { InputField } from '../components/common/InputField';
+import { SearchBar } from '../components/common/SearchBar';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { useFinance } from '../context/FinanceContext';
-import { APP_BUILD_NUMBER, APP_NAME, APP_VERSION } from '../shared/appInfo';
+import { useLife } from '../context/LifeContext';
+import { useToast } from '../context/ToastContext';
+import {
+  createPinHash,
+  isDeviceAuthAvailable,
+} from '../services/security.service';
+import { APP_VERSION } from '../shared/appInfo';
 import {
   ACCENT_PRESETS,
   DEFAULT_CUSTOM_ACCENT,
@@ -31,7 +30,6 @@ import {
   type PaymentMethodKind,
 } from '../types/finance.types';
 import type { RootStackParamList } from '../types/navigation.types';
-import { BETA_DATA_DISCLAIMER } from './OnboardingScreen';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
@@ -74,26 +72,45 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
   } = useTheme();
   const {
     preferences,
-    transactions,
-    budgets,
     categories,
     paymentMethods,
     recurringRules,
     setCurrency,
     updatePreferences,
     addPaymentMethod,
-    exportSnapshot,
     resetAllFinancialData,
   } = useFinance();
+  const { otaState, addNote, refreshLifeData } = useLife();
+  const { showToast } = useToast();
 
+  const [settingsQuery, setSettingsQuery] = useState('');
   const [hexInput, setHexInput] = useState(customAccentHex);
   const [hexError, setHexError] = useState<string | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
-  const [exportJson, setExportJson] = useState<string | null>(null);
   const [pmSheetOpen, setPmSheetOpen] = useState(false);
   const [pmName, setPmName] = useState('');
   const [pmKind, setPmKind] = useState<PaymentMethodKind>('upi');
   const [pmError, setPmError] = useState<string | null>(null);
+  const [pinSheetOpen, setPinSheetOpen] = useState(false);
+  const [newPin, setNewPin] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [deviceAuthSupported, setDeviceAuthSupported] = useState(false);
+  const [helpSheetOpen, setHelpSheetOpen] = useState(false);
+  const [feedbackText, setFeedbackText] = useState('');
+
+  useEffect(() => {
+    isDeviceAuthAvailable()
+      .then(setDeviceAuthSupported)
+      .catch(() => undefined);
+  }, []);
+
+  const matchesSection = (...keywords: string[]) => {
+    const q = settingsQuery.trim().toLowerCase();
+    if (!q) return true;
+    return keywords.some(k => k.toLowerCase().includes(q));
+  };
+
+  const displayVersion = otaState.installedOtaVersion || APP_VERSION;
 
   const handleApplyHex = (): void => {
     const candidate = hexInput.trim().startsWith('#')
@@ -129,419 +146,591 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
     <ScreenContainer bottomPadding={28}>
       <AppHeader
         title="Settings"
-        subtitle="APPEARANCE, PREFERENCES & LOCAL VAULT"
+        subtitle="Preferences, themes, privacy & backup"
         showBack
         onBack={() => navigation.goBack()}
-        showBetaBadge
       />
 
-      {/* Theme & Accent */}
-      <AppCard
-        title="APPEARANCE"
-        subtitle="Minimal monochrome theme + custom accent"
-      >
-        <View style={[styles.modeRow, { marginBottom: spacing.md }]}>
-          {THEME_MODES.map(item => {
-            const active = mode === item.id;
-            return (
-              <Pressable
-                key={item.id}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => setMode(item.id)}
-                style={[
-                  styles.modeBtn,
-                  {
-                    borderRadius: radius.pill,
-                    borderColor: active ? colors.primary : colors.border,
-                    backgroundColor: active
-                      ? colors.primarySoft
-                      : colors.surfaceMuted,
-                  },
-                ]}
-              >
-                <AppIcon
-                  name={item.icon}
-                  size={15}
-                  color={active ? colors.primary : colors.textSecondary}
-                />
-                <Text
+      <View style={{ marginBottom: spacing.md }}>
+        <SearchBar
+          value={settingsQuery}
+          onChangeText={setSettingsQuery}
+          placeholder="Search settings…"
+        />
+      </View>
+
+      {/* Appearance & Themes */}
+      {matchesSection('appearance theme dark light accent color colour') ? (
+        <AppCard
+          title="APPEARANCE & THEMES"
+          subtitle="Choose light or dark look and accent colour"
+        >
+          <View style={[styles.modeRow, { marginBottom: spacing.md }]}>
+            {THEME_MODES.map(item => {
+              const active = mode === item.id;
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setMode(item.id)}
                   style={[
-                    typography.micro,
+                    styles.modeBtn,
                     {
-                      color: active ? colors.primary : colors.textSecondary,
-                      fontWeight: active ? '700' : '600',
-                      marginLeft: 6,
+                      borderRadius: radius.pill,
+                      borderColor: active ? colors.primary : colors.border,
+                      backgroundColor: active
+                        ? colors.primarySoft
+                        : colors.surfaceMuted,
                     },
                   ]}
                 >
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                  <AppIcon
+                    name={item.icon}
+                    size={15}
+                    color={active ? colors.primary : colors.textSecondary}
+                  />
+                  <Text
+                    style={[
+                      typography.micro,
+                      {
+                        color: active ? colors.primary : colors.textSecondary,
+                        fontWeight: active ? '700' : '600',
+                        marginLeft: 6,
+                      },
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
 
-        <Text
-          style={[
-            typography.label,
-            { color: colors.textMuted, marginBottom: spacing.sm },
-          ]}
-        >
-          ACCENT COLOUR
-        </Text>
-        <View style={[styles.swatchRow, { marginBottom: spacing.md }]}>
-          {ACCENT_PRESETS.map(preset => {
-            const active = accentId === preset.id;
-            return (
-              <Pressable
-                key={preset.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${preset.label} accent`}
-                onPress={() => {
-                  setAccentId(preset.id);
-                  setHexError(null);
-                }}
-                style={[
-                  styles.swatch,
-                  {
-                    backgroundColor: preset.light,
-                    borderWidth: active ? 3 : 0,
-                    borderColor: colors.text,
-                  },
-                ]}
-              >
-                {active ? (
-                  <AppIcon name="check" size={14} color="#FFFFFF" />
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-
-        <InputField
-          label="CUSTOM HEX ACCENT"
-          value={hexInput}
-          onChangeText={text => {
-            setHexInput(text);
-            setHexError(null);
-          }}
-          placeholder="#D71921"
-          leftIcon="palette"
-          error={hexError}
-          autoCapitalize="characters"
-          rightSlot={
-            <AppButton title="APPLY" size="sm" onPress={handleApplyHex} />
-          }
-        />
-
-        <AppButton
-          title="RESET THEME TO DEFAULT"
-          variant="ghost"
-          size="sm"
-          onPress={() => {
-            resetTheme();
-            setHexInput(DEFAULT_CUSTOM_ACCENT);
-            setHexError(null);
-          }}
-        />
-      </AppCard>
-
-      {/* Currency */}
-      <AppCard title="CURRENCY" subtitle="Default: Indian Rupee (₹ INR)">
-        <View style={styles.currencyGrid}>
-          {SUPPORTED_CURRENCIES.map(item => {
-            const active = preferences.currency === item.code;
-            return (
-              <Pressable
-                key={item.code}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                onPress={() => {
-                  setCurrency(item.code).catch(() => undefined);
-                }}
-                style={[
-                  styles.currencyChip,
-                  {
-                    borderRadius: radius.pill,
-                    borderColor: active ? colors.primary : colors.border,
-                    backgroundColor: active
-                      ? colors.primarySoft
-                      : colors.surfaceMuted,
-                  },
-                ]}
-              >
-                <Text
+          <Text
+            style={[
+              typography.label,
+              { color: colors.textMuted, marginBottom: spacing.sm },
+            ]}
+          >
+            ACCENT COLOUR
+          </Text>
+          <View style={[styles.swatchRow, { marginBottom: spacing.md }]}>
+            {ACCENT_PRESETS.map(preset => {
+              const active = accentId === preset.id;
+              return (
+                <Pressable
+                  key={preset.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${preset.label} accent`}
+                  onPress={() => {
+                    setAccentId(preset.id);
+                    setHexError(null);
+                  }}
                   style={[
-                    typography.label,
-                    { color: active ? colors.primary : colors.text },
+                    styles.swatch,
+                    {
+                      backgroundColor: preset.light,
+                      borderWidth: active ? 3 : 0,
+                      borderColor: colors.text,
+                    },
                   ]}
                 >
-                  {item.symbol} {item.code}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </AppCard>
+                  {active ? (
+                    <AppIcon name="check" size={14} color="#FFFFFF" />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
 
-      {/* Notifications & Alerts */}
-      <AppCard title="NOTIFICATIONS & ALERTS">
-        <View style={[styles.switchRow, { borderBottomColor: colors.border }]}>
-          <View style={styles.switchMeta}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>
-              Enable alerts & reminders
-            </Text>
-            <Text style={[typography.caption, { color: colors.textMuted }]}>
-              Surface budget & payment alerts in-app
-            </Text>
-          </View>
-          <Switch
-            value={preferences.notificationsEnabled}
-            onValueChange={v => {
-              updatePreferences({ notificationsEnabled: v }).catch(
-                () => undefined,
-              );
+          <InputField
+            label="CUSTOM HEX ACCENT"
+            value={hexInput}
+            onChangeText={text => {
+              setHexInput(text);
+              setHexError(null);
             }}
-            trackColor={{ false: colors.borderStrong, true: colors.primary }}
+            placeholder="#D71921"
+            leftIcon="palette"
+            error={hexError}
+            autoCapitalize="characters"
+            rightSlot={
+              <AppButton title="APPLY" size="sm" onPress={handleApplyHex} />
+            }
           />
-        </View>
-        <View style={[styles.switchRow, { borderBottomColor: colors.border }]}>
-          <View style={styles.switchMeta}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>
-              Budget limit alerts
-            </Text>
-            <Text style={[typography.caption, { color: colors.textMuted }]}>
-              Warn when spending crosses threshold
-            </Text>
-          </View>
-          <Switch
-            value={preferences.budgetAlertsEnabled}
-            onValueChange={v => {
-              updatePreferences({ budgetAlertsEnabled: v }).catch(
-                () => undefined,
-              );
-            }}
-            trackColor={{ false: colors.borderStrong, true: colors.primary }}
-          />
-        </View>
-        <View style={[styles.switchRow, { borderBottomWidth: 0 }]}>
-          <View style={styles.switchMeta}>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>
-              Recurring payment reminders
-            </Text>
-            <Text style={[typography.caption, { color: colors.textMuted }]}>
-              Notify before scheduled bills & income
-            </Text>
-          </View>
-          <Switch
-            value={preferences.recurringRemindersEnabled}
-            onValueChange={v => {
-              updatePreferences({ recurringRemindersEnabled: v }).catch(
-                () => undefined,
-              );
-            }}
-            trackColor={{ false: colors.borderStrong, true: colors.primary }}
-          />
-        </View>
-      </AppCard>
 
-      {/* Payment Methods */}
-      <AppCard
-        title="PAYMENT METHODS"
-        subtitle={`${paymentMethods.length} active methods`}
-        rightSlot={
           <AppButton
-            title="ADD"
-            icon="plus"
+            title="RESET THEME TO DEFAULT"
+            variant="ghost"
             size="sm"
             onPress={() => {
-              setPmError(null);
-              setPmSheetOpen(true);
+              resetTheme();
+              setHexInput(DEFAULT_CUSTOM_ACCENT);
+              setHexError(null);
             }}
           />
-        }
-      >
-        <View style={styles.currencyGrid}>
-          {paymentMethods.map(pm => (
-            <View
-              key={pm.id}
-              style={[
-                styles.pmBadge,
-                {
-                  borderRadius: radius.pill,
-                  borderColor: colors.border,
-                  backgroundColor: colors.surfaceMuted,
-                },
-              ]}
-            >
-              <AppIcon name={pm.icon} size={13} color={colors.text} />
-              <Text
-                style={[
-                  typography.caption,
-                  { color: colors.text, marginLeft: 6, fontWeight: '600' },
-                ]}
-              >
-                {pm.name}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </AppCard>
+        </AppCard>
+      ) : null}
 
-      {/* Organisation */}
-      <AppCard title="ORGANISATION">
-        {[
-          {
-            label: 'Manage Categories',
-            sub: `${categories.length} expense & income categories`,
-            icon: 'tag' as const,
-            onPress: () => navigation.navigate('CategoryManager'),
-          },
-          {
-            label: 'Recurring Flows',
-            sub: `${recurringRules.length} scheduled recurring rules`,
-            icon: 'repeat' as const,
-            onPress: () => navigation.navigate('RecurringManager'),
-          },
-          {
-            label: 'Reminders & Alerts',
-            sub: 'Budget alerts and custom payment reminders',
-            icon: 'bell' as const,
-            onPress: () => navigation.navigate('Reminders'),
-          },
-          {
-            label: 'Group Expenses (Roadmap)',
-            sub: 'Preview future collaborative split methods',
-            icon: 'users' as const,
-            onPress: () => navigation.navigate('GroupRoadmap'),
-          },
-        ].map((row, idx, arr) => (
-          <Pressable
-            key={row.label}
-            accessibilityRole="button"
-            onPress={row.onPress}
+      {/* Currency & Regional */}
+      {matchesSection('currency inr week calendar monday sunday regional') ? (
+        <AppCard
+          title="CURRENCY & REGIONAL"
+          subtitle="Currency format and week start day"
+        >
+          <View style={styles.currencyGrid}>
+            {SUPPORTED_CURRENCIES.map(item => {
+              const active = preferences.currency === item.code;
+              return (
+                <Pressable
+                  key={item.code}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    setCurrency(item.code).catch(() => undefined);
+                  }}
+                  style={[
+                    styles.currencyChip,
+                    {
+                      borderRadius: radius.pill,
+                      borderColor: active ? colors.primary : colors.border,
+                      backgroundColor: active
+                        ? colors.primarySoft
+                        : colors.surfaceMuted,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      typography.label,
+                      { color: active ? colors.primary : colors.text },
+                    ]}
+                  >
+                    {item.symbol} {item.code}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Text
             style={[
-              styles.navRow,
+              typography.label,
               {
-                borderBottomColor: colors.border,
-                borderBottomWidth:
-                  idx === arr.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                color: colors.textMuted,
+                marginTop: spacing.md,
+                marginBottom: spacing.xs + 2,
               },
             ]}
           >
-            <View style={styles.navLeft}>
+            FIRST DAY OF WEEK
+          </Text>
+          <View style={styles.currencyGrid}>
+            {(['monday', 'sunday'] as const).map(day => {
+              const active = preferences.firstDayOfWeek === day;
+              return (
+                <Pressable
+                  key={day}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    updatePreferences({ firstDayOfWeek: day }).catch(
+                      () => undefined,
+                    );
+                  }}
+                  style={[
+                    styles.currencyChip,
+                    {
+                      borderRadius: radius.pill,
+                      borderColor: active ? colors.primary : colors.border,
+                      backgroundColor: active
+                        ? colors.primarySoft
+                        : colors.surfaceMuted,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      typography.label,
+                      {
+                        color: active ? colors.primary : colors.text,
+                        textTransform: 'capitalize',
+                      },
+                    ]}
+                  >
+                    {day}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </AppCard>
+      ) : null}
+
+      {/* Finance Preferences & Payment Methods */}
+      {matchesSection(
+        'preferences categories recurring payment methods upi card cash',
+      ) ? (
+        <AppCard
+          title="PREFERENCES & ORGANISATION"
+          subtitle="Categories, recurring items & payment methods"
+        >
+          {[
+            {
+              label: 'Categories',
+              sub: `${categories.length} expense & income categories`,
+              icon: 'tag' as const,
+              onPress: () => navigation.navigate('CategoryManager'),
+            },
+            {
+              label: 'Recurring Payments & Income',
+              sub: `${recurringRules.length} scheduled items`,
+              icon: 'repeat' as const,
+              onPress: () => navigation.navigate('RecurringManager'),
+            },
+            {
+              label: 'Reminders & Alerts',
+              sub: 'Payment reminders & daily alerts',
+              icon: 'bell' as const,
+              onPress: () => navigation.navigate('Reminders'),
+            },
+          ].map((row, idx, arr) => (
+            <Pressable
+              key={row.label}
+              accessibilityRole="button"
+              onPress={row.onPress}
+              style={[
+                styles.navRow,
+                {
+                  borderBottomColor: colors.border,
+                  borderBottomWidth:
+                    idx === arr.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                },
+              ]}
+            >
+              <View style={styles.navLeft}>
+                <View
+                  style={[
+                    styles.navIcon,
+                    {
+                      backgroundColor: colors.surfaceMuted,
+                      borderColor: colors.border,
+                      borderRadius: radius.pill,
+                    },
+                  ]}
+                >
+                  <AppIcon name={row.icon} size={15} color={colors.text} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                    {row.label}
+                  </Text>
+                  <Text
+                    style={[typography.caption, { color: colors.textMuted }]}
+                  >
+                    {row.sub}
+                  </Text>
+                </View>
+              </View>
+              <AppIcon
+                name="chevron-right"
+                size={16}
+                color={colors.textMuted}
+              />
+            </Pressable>
+          ))}
+
+          <View style={[styles.pmHeader, { marginTop: spacing.md }]}>
+            <Text style={[typography.label, { color: colors.textMuted }]}>
+              PAYMENT METHODS ({paymentMethods.length})
+            </Text>
+            <AppButton
+              title="ADD"
+              icon="plus"
+              size="sm"
+              onPress={() => {
+                setPmError(null);
+                setPmSheetOpen(true);
+              }}
+            />
+          </View>
+          <View style={[styles.currencyGrid, { marginTop: spacing.sm }]}>
+            {paymentMethods.map(pm => (
               <View
+                key={pm.id}
                 style={[
-                  styles.navIcon,
+                  styles.pmBadge,
                   {
-                    backgroundColor: colors.surfaceMuted,
-                    borderColor: colors.border,
                     borderRadius: radius.pill,
+                    borderColor: colors.border,
+                    backgroundColor: colors.surfaceMuted,
                   },
                 ]}
               >
-                <AppIcon name={row.icon} size={15} color={colors.text} />
+                <AppIcon name={pm.icon} size={13} color={colors.text} />
+                <Text
+                  style={[
+                    typography.caption,
+                    { color: colors.text, marginLeft: 6, fontWeight: '600' },
+                  ]}
+                >
+                  {pm.name}
+                </Text>
               </View>
-              <View style={{ flex: 1 }}>
+            ))}
+          </View>
+        </AppCard>
+      ) : null}
+
+      {/* Notifications & Reminders */}
+      {matchesSection('notifications reminders alerts budget') ? (
+        <AppCard title="NOTIFICATIONS & REMINDERS">
+          <View
+            style={[styles.switchRow, { borderBottomColor: colors.border }]}
+          >
+            <View style={styles.switchMeta}>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                Enable alerts & reminders
+              </Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>
+                Show budget, task & payment alerts in-app
+              </Text>
+            </View>
+            <Switch
+              value={preferences.notificationsEnabled}
+              onValueChange={v => {
+                updatePreferences({ notificationsEnabled: v }).catch(
+                  () => undefined,
+                );
+              }}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
+            />
+          </View>
+          <View
+            style={[styles.switchRow, { borderBottomColor: colors.border }]}
+          >
+            <View style={styles.switchMeta}>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                Budget limit alerts
+              </Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>
+                Warn when spending approaches your limit
+              </Text>
+            </View>
+            <Switch
+              value={preferences.budgetAlertsEnabled}
+              onValueChange={v => {
+                updatePreferences({ budgetAlertsEnabled: v }).catch(
+                  () => undefined,
+                );
+              }}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
+            />
+          </View>
+          <View style={[styles.switchRow, { borderBottomWidth: 0 }]}>
+            <View style={styles.switchMeta}>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                Recurring payment reminders
+              </Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>
+                Notify before scheduled bills & income
+              </Text>
+            </View>
+            <Switch
+              value={preferences.recurringRemindersEnabled}
+              onValueChange={v => {
+                updatePreferences({ recurringRemindersEnabled: v }).catch(
+                  () => undefined,
+                );
+              }}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
+            />
+          </View>
+        </AppCard>
+      ) : null}
+
+      {/* Privacy & Security */}
+      {matchesSection('security privacy app lock pin biometric erase reset') ? (
+        <AppCard
+          title="PRIVACY & SECURITY"
+          subtitle="Keep your financial records private on this device"
+        >
+          <View
+            style={[styles.switchRow, { borderBottomColor: colors.border }]}
+          >
+            <View style={styles.switchMeta}>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                App Lock
+              </Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>
+                Require PIN or device unlock when opening Avora
+              </Text>
+            </View>
+            <Switch
+              value={preferences.appLockEnabled}
+              onValueChange={val => {
+                if (
+                  val &&
+                  !preferences.appLockPinHash &&
+                  !deviceAuthSupported
+                ) {
+                  setPinError(null);
+                  setNewPin('');
+                  setPinSheetOpen(true);
+                  return;
+                }
+                updatePreferences({ appLockEnabled: val }).catch(
+                  () => undefined,
+                );
+              }}
+              trackColor={{ false: colors.borderStrong, true: colors.primary }}
+            />
+          </View>
+
+          {deviceAuthSupported ? (
+            <View
+              style={[styles.switchRow, { borderBottomColor: colors.border }]}
+            >
+              <View style={styles.switchMeta}>
                 <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                  {row.label}
+                  Device Authentication
                 </Text>
                 <Text style={[typography.caption, { color: colors.textMuted }]}>
-                  {row.sub}
+                  Unlock with fingerprint, face, or screen lock
                 </Text>
               </View>
+              <Switch
+                value={preferences.appLockUseDeviceAuth}
+                onValueChange={val => {
+                  updatePreferences({ appLockUseDeviceAuth: val }).catch(
+                    () => undefined,
+                  );
+                }}
+                trackColor={{
+                  false: colors.borderStrong,
+                  true: colors.primary,
+                }}
+              />
             </View>
-            <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
-          </Pressable>
-        ))}
-      </AppCard>
+          ) : null}
 
-      {/* Local Storage & Beta */}
-      <AppCard title="LOCAL STORAGE & BETA" rightSlot={<BetaBadge />}>
-        <Text
-          style={[
-            typography.caption,
-            { color: colors.textMuted, marginBottom: spacing.sm },
-          ]}
-        >
-          {BETA_DATA_DISCLAIMER}
-        </Text>
-        <Text
-          style={[
-            typography.micro,
-            { color: colors.textSecondary, marginBottom: spacing.md },
-          ]}
-        >
-          ON DEVICE: {transactions.length} ENTRIES · {budgets.length} LIMITS ·{' '}
-          {categories.length} CATEGORIES
-        </Text>
-        <View style={styles.btnStack}>
-          <AppButton
-            title="INSPECT JSON SNAPSHOT"
-            variant="secondary"
-            icon="download"
-            onPress={() => {
-              exportSnapshot()
-                .then(setExportJson)
-                .catch(() => undefined);
-            }}
-            fullWidth
-          />
-          <AppButton
-            title="VIEW BETA ONBOARDING"
-            variant="secondary"
-            onPress={() => navigation.navigate('Onboarding')}
-            fullWidth
-          />
-          <AppButton
-            title="ERASE LOCAL DATA"
-            variant="danger"
-            icon="trash"
-            onPress={() => setConfirmReset(true)}
-            fullWidth
-          />
-        </View>
-      </AppCard>
-
-      {/* System Info */}
-      <AppCard title="SYSTEM & DIAGNOSTICS">
-        {[
-          { label: 'APPLICATION', value: APP_NAME },
-          {
-            label: 'VERSION',
-            value: `v${APP_VERSION} (Build ${APP_BUILD_NUMBER})`,
-          },
-          { label: 'PLATFORM', value: Platform.OS.toUpperCase() },
-          { label: 'STORAGE MODE', value: 'LOCAL DEVICE (OFFLINE-FIRST)' },
-        ].map(row => (
-          <View
-            key={row.label}
-            style={[styles.infoRow, { borderBottomColor: colors.border }]}
-          >
-            <Text style={[typography.micro, { color: colors.textMuted }]}>
-              {row.label}
-            </Text>
-            <Text style={[typography.bodyStrong, { color: colors.text }]}>
-              {row.value}
-            </Text>
+          <View style={[styles.btnStack, { marginTop: spacing.md }]}>
+            <AppButton
+              title={
+                preferences.appLockPinHash
+                  ? 'Change App Lock PIN'
+                  : 'Set App Lock PIN'
+              }
+              size="sm"
+              variant="secondary"
+              icon="lock"
+              onPress={() => {
+                setNewPin('');
+                setPinError(null);
+                setPinSheetOpen(true);
+              }}
+              fullWidth
+            />
+            <AppButton
+              title="Erase All Local Data"
+              size="sm"
+              variant="danger"
+              icon="trash"
+              onPress={() => setConfirmReset(true)}
+              fullWidth
+            />
           </View>
-        ))}
-        <View style={[styles.btnStack, { marginTop: spacing.md }]}>
-          <AppButton
-            title="API & MONGODB DIAGNOSTICS"
-            variant="secondary"
-            onPress={() => navigation.navigate('Diagnostics')}
-            fullWidth
-          />
-          <AppButton
-            title="ABOUT & CHANGELOG"
-            variant="ghost"
-            onPress={() => navigation.navigate('About')}
-            fullWidth
-          />
-        </View>
-      </AppCard>
+        </AppCard>
+      ) : null}
+
+      {/* Data Backup, App Updates, What's New & Help */}
+      {matchesSection(
+        'backup restore export trash updates version changelog whats new about help support onboarding',
+      ) ? (
+        <AppCard title="DATA, UPDATES & SUPPORT">
+          {[
+            {
+              label: 'Data Backup & Restore',
+              sub: 'Export data, restore from backup & recover deleted items',
+              icon: 'backup' as const,
+              onPress: () => navigation.navigate('Backup'),
+            },
+            {
+              label: 'App Updates',
+              sub:
+                otaState.status === 'available' || otaState.status === 'ready'
+                  ? `Update ${
+                      otaState.availableManifest?.otaVersion ?? ''
+                    } available`
+                  : `Version ${displayVersion} • Up to date`,
+              icon: 'cloud-download' as const,
+              onPress: () => navigation.navigate('Updates'),
+            },
+            {
+              label: "What's New",
+              sub: 'Latest features & release improvements',
+              icon: 'history' as const,
+              onPress: () => navigation.navigate('WhatsNew'),
+            },
+            {
+              label: 'About Avora',
+              sub: `Version ${displayVersion} • Privacy & data policy`,
+              icon: 'info' as const,
+              onPress: () => navigation.navigate('About'),
+            },
+            {
+              label: 'Help & Support',
+              sub: 'Welcome tour, backup tips & feedback',
+              icon: 'sparkles' as const,
+              onPress: () => setHelpSheetOpen(true),
+            },
+          ].map((row, idx, arr) => (
+            <Pressable
+              key={row.label}
+              accessibilityRole="button"
+              onPress={row.onPress}
+              style={[
+                styles.navRow,
+                {
+                  borderBottomColor: colors.border,
+                  borderBottomWidth:
+                    idx === arr.length - 1 ? 0 : StyleSheet.hairlineWidth,
+                },
+              ]}
+            >
+              <View style={styles.navLeft}>
+                <View
+                  style={[
+                    styles.navIcon,
+                    {
+                      backgroundColor: colors.surfaceMuted,
+                      borderColor: colors.border,
+                      borderRadius: radius.pill,
+                    },
+                  ]}
+                >
+                  <AppIcon name={row.icon} size={15} color={colors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                    {row.label}
+                  </Text>
+                  <Text
+                    style={[typography.caption, { color: colors.textMuted }]}
+                  >
+                    {row.sub}
+                  </Text>
+                </View>
+              </View>
+              <AppIcon
+                name="chevron-right"
+                size={16}
+                color={colors.textMuted}
+              />
+            </Pressable>
+          ))}
+        </AppCard>
+      ) : null}
 
       {/* Add Payment Method Sheet */}
       <BottomSheet
@@ -610,44 +799,116 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
         />
       </BottomSheet>
 
-      <BottomSheet
-        visible={exportJson !== null}
-        title="Local Database Snapshot"
-        subtitle="Read-only JSON export of your local device records"
-        onClose={() => setExportJson(null)}
-      >
-        <View
-          style={[
-            styles.jsonBox,
-            {
-              backgroundColor: colors.surfaceMuted,
-              borderColor: colors.border,
-              borderRadius: radius.md,
-              padding: spacing.sm,
-            },
-          ]}
-        >
-          <Text
-            selectable
-            style={[typography.micro, { color: colors.textSecondary }]}
-          >
-            {exportJson}
-          </Text>
-        </View>
-      </BottomSheet>
-
       <ConfirmationDialog
         visible={confirmReset}
-        title="Erase All Local Financial Data?"
-        message="This will permanently delete all recorded transactions, budgets, recurring rules, and reminders from this device."
-        confirmLabel="ERASE"
+        title="Erase All Data?"
+        message="This will permanently remove your transactions, budgets, tasks, habits, notes, events, and goals from this device."
+        confirmLabel="Erase"
         destructive
         onCancel={() => setConfirmReset(false)}
         onConfirm={() => {
           setConfirmReset(false);
-          resetAllFinancialData(true).catch(() => undefined);
+          resetAllFinancialData(true)
+            .then(() => refreshLifeData())
+            .catch(() => undefined);
         }}
       />
+
+      <BottomSheet
+        visible={pinSheetOpen}
+        title="Configure App Lock PIN"
+        subtitle="Protect access to your Avora records"
+        onClose={() => setPinSheetOpen(false)}
+      >
+        <InputField
+          label="New PIN (4-8 digits)"
+          value={newPin}
+          onChangeText={t => {
+            setNewPin(t);
+            setPinError(null);
+          }}
+          placeholder="1234"
+          keyboardType="numeric"
+          maxLength={8}
+          error={pinError}
+        />
+        <AppButton
+          title="Save PIN & Enable Lock"
+          fullWidth
+          onPress={async () => {
+            const clean = newPin.trim();
+            if (!/^\d{4,8}$/.test(clean)) {
+              setPinError('Enter 4 to 8 numeric digits.');
+              return;
+            }
+            const secret = await createPinHash(clean);
+            await updatePreferences({
+              appLockEnabled: true,
+              appLockPinHash: secret.hash,
+              appLockPinSalt: secret.salt,
+            });
+            setPinSheetOpen(false);
+            showToast({ message: 'App Lock PIN saved.', kind: 'success' });
+          }}
+        />
+      </BottomSheet>
+
+      <BottomSheet
+        visible={helpSheetOpen}
+        title="Help & Support"
+        subtitle="Getting started, backups & feedback"
+        onClose={() => setHelpSheetOpen(false)}
+      >
+        <Text
+          style={[
+            typography.body,
+            { color: colors.textSecondary, marginBottom: spacing.md },
+          ]}
+        >
+          Your data stays safely on this device. Use Data Backup & Restore
+          regularly to save a copy before changing phones. For help, reach out
+          at vipulxharma@gmail.com.
+        </Text>
+        <AppButton
+          title="Replay Welcome Guide"
+          variant="secondary"
+          fullWidth
+          onPress={() => {
+            setHelpSheetOpen(false);
+            navigation.navigate('Onboarding');
+          }}
+        />
+        <View style={{ marginTop: spacing.md }}>
+          <InputField
+            label="Save a Feedback Note"
+            value={feedbackText}
+            onChangeText={setFeedbackText}
+            placeholder="Share suggestions or things you'd like improved…"
+            multiline
+            numberOfLines={3}
+          />
+          <AppButton
+            title="Save Feedback"
+            fullWidth
+            onPress={async () => {
+              if (!feedbackText.trim()) return;
+              await addNote({
+                title: `Feedback (${displayVersion})`,
+                content: feedbackText.trim(),
+                category: 'Planning',
+                tags: ['feedback'],
+                isPinned: false,
+              });
+              setFeedbackText('');
+              setHelpSheetOpen(false);
+              showToast({
+                message: 'Saved to your Notes.',
+                kind: 'success',
+              });
+            }}
+          />
+        </View>
+      </BottomSheet>
     </ScreenContainer>
   );
 }
@@ -687,6 +948,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
+  pmHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
   pmBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -725,17 +991,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
   btnStack: {
     gap: 10,
-  },
-  jsonBox: {
-    borderWidth: 1,
   },
 });

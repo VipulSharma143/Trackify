@@ -128,6 +128,7 @@ export type FinanceContextValue = {
   completeOnboarding: () => Promise<void>;
   setCurrency: (currency: CurrencyCode) => Promise<void>;
   exportSnapshot: () => Promise<string>;
+  reloadDatabase: () => Promise<void>;
   resetAllFinancialData: (keepSettings?: boolean) => Promise<void>;
 };
 
@@ -632,6 +633,17 @@ export function FinanceProvider({
     return exportDatabaseSnapshot();
   }, []);
 
+  const reloadDatabase = useCallback(async (): Promise<void> => {
+    const fresh = await initializeDatabase();
+    setPreferences(fresh.preferences);
+    setCategories(fresh.categories);
+    setPaymentMethods(fresh.paymentMethods);
+    setTransactions(fresh.transactions);
+    setBudgets(fresh.budgets);
+    setRecurringRules(fresh.recurringRules);
+    setReminders(fresh.reminders);
+  }, []);
+
   const resetAllFinancialData = useCallback(
     async (keepSettings = true): Promise<void> => {
       const fresh = await resetFinancialData(keepSettings);
@@ -679,6 +691,7 @@ export function FinanceProvider({
       completeOnboarding,
       setCurrency,
       exportSnapshot,
+      reloadDatabase,
       resetAllFinancialData,
     }),
     [
@@ -713,6 +726,7 @@ export function FinanceProvider({
       completeOnboarding,
       setCurrency,
       exportSnapshot,
+      reloadDatabase,
       resetAllFinancialData,
     ],
   );

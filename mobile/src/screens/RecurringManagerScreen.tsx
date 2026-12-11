@@ -112,7 +112,7 @@ export function RecurringManagerScreen({
         <EmptyState
           icon="repeat"
           title="No recurring rules yet"
-          description="Set up monthly rent, salary, subscriptions, or weekly budgets so Trackify logs or reminds you on time."
+          description="Set up monthly rent, salary, subscriptions, or weekly budgets so Avora logs or reminds you on time."
           actionLabel="Create Recurring Rule"
           onAction={() => setSheetOpen(true)}
         />

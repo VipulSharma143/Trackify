@@ -15,6 +15,7 @@ import { DotMatrixProgress } from '../components/common/DotMatrix';
 import { EmptyState } from '../components/common/EmptyState';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { useFinance } from '../context/FinanceContext';
+import { useLife } from '../context/LifeContext';
 import {
   buildTimeSeries,
   computeBudgetStatuses,
@@ -24,6 +25,7 @@ import {
   getPeriodBounds,
   shiftAnchorDate,
 } from '../services/financeCalculations';
+import { getProductivityAnalytics } from '../services/lifeCalculations';
 import { useTheme } from '../theme/ThemeContext';
 import type { TimeframeView } from '../types/finance.types';
 import { formatCurrency } from '../utils/format';
@@ -34,7 +36,7 @@ type AnalyticsScreenProps = {
   onOpenSettings: () => void;
 };
 
-type AnalyticsSection = 'all' | 'spending' | 'breakdown' | 'savings';
+type AnalyticsSection = 'all' | 'spending' | 'breakdown' | 'savings' | 'life';
 
 const PERIOD_MODES: ReadonlyArray<{ id: TimeframeView; label: string }> = [
   { id: 'daily', label: 'DAY' },
@@ -48,6 +50,7 @@ const SECTIONS: ReadonlyArray<{ id: AnalyticsSection; label: string }> = [
   { id: 'spending', label: 'TIMELINE' },
   { id: 'breakdown', label: 'SHARES' },
   { id: 'savings', label: 'SAVINGS' },
+  { id: 'life', label: 'PRODUCTIVITY' },
 ];
 
 export function AnalyticsScreen({
@@ -65,6 +68,18 @@ export function AnalyticsScreen({
     categoryMap,
     paymentMethodMap,
   } = useFinance();
+  const { tasks, habits, habitLogs, goals } = useLife();
+
+  const lifeStats = useMemo(
+    () =>
+      getProductivityAnalytics({
+        tasks,
+        habits,
+        habitLogs,
+        goals,
+      }),
+    [goals, habitLogs, habits, tasks],
+  );
 
   const [periodView, setPeriodView] = useState<TimeframeView>('monthly');
   const [section, setSection] = useState<AnalyticsSection>('all');
@@ -772,6 +787,65 @@ export function AnalyticsScreen({
             )}
           </ChartContainer>
         </>
+      ) : null}
+
+      {section === 'all' || section === 'life' ? (
+        <ChartContainer
+          title="11 // HABITS, TASKS & GOALS"
+          subtitle="Live productivity & consistency analytics"
+        >
+          <View style={styles.barListItem}>
+            <View style={styles.barListHead}>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                30-Day Habit Consistency ({lifeStats.habitsCompletedToday}/
+                {lifeStats.activeHabitsCount} today)
+              </Text>
+              <Text
+                style={[typography.amountCompact, { color: colors.primary }]}
+              >
+                {lifeStats.averageHabitRate30d}%
+              </Text>
+            </View>
+            <DotMatrixProgress
+              percent={lifeStats.averageHabitRate30d}
+              dots={20}
+              size={5}
+              activeColor={colors.primary}
+            />
+          </View>
+
+          <View style={styles.barListItem}>
+            <View style={styles.barListHead}>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                Task Completion ({lifeStats.tasksCompleted}/
+                {lifeStats.tasksTotal} done)
+              </Text>
+              <Text
+                style={[typography.amountCompact, { color: colors.income }]}
+              >
+                {lifeStats.taskCompletionPercent}%
+              </Text>
+            </View>
+            <DotMatrixProgress
+              percent={lifeStats.taskCompletionPercent}
+              dots={20}
+              size={5}
+              activeColor={colors.income}
+            />
+          </View>
+
+          {lifeStats.insights.map((insight, idx) => (
+            <Text
+              key={idx}
+              style={[
+                typography.caption,
+                { color: colors.textSecondary, marginBottom: 4 },
+              ]}
+            >
+              • {insight}
+            </Text>
+          ))}
+        </ChartContainer>
       ) : null}
 
       <ChartDetailSheet

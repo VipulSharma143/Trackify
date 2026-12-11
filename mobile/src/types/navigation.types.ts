@@ -22,4 +22,13 @@ export type RootStackParamList = {
   Diagnostics: undefined;
   About: undefined;
   GroupRoadmap: undefined;
+  Tasks: undefined;
+  Habits: undefined;
+  Calendar: undefined;
+  Notes: undefined;
+  Goals: undefined;
+  GlobalSearch: undefined;
+  Updates: undefined;
+  WhatsNew: undefined;
+  Backup: undefined;
 };

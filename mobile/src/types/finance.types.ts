@@ -1,4 +1,5 @@
 import type { AppIconName } from '../components/common/AppIcon';
+import type { DashboardWidgetConfig, FirstDayOfWeek } from './life.types';
 
 export type TransactionType = 'expense' | 'income';
 
@@ -124,6 +125,14 @@ export type UserPreferences = {
   notificationsEnabled: boolean;
   budgetAlertsEnabled: boolean;
   recurringRemindersEnabled: boolean;
+  firstDayOfWeek: FirstDayOfWeek;
+  dashboardWidgets: DashboardWidgetConfig[];
+  appLockEnabled: boolean;
+  appLockUseDeviceAuth: boolean;
+  appLockPinHash: string | null;
+  appLockPinSalt: string | null;
+  installedOtaVersion: string | null;
+  lastBackupAtUtc: string | null;
   schemaVersion: number;
 };
 
@@ -145,7 +154,14 @@ export type TransactionFilter = {
 
 export type AppNotificationAlert = {
   id: string;
-  kind: 'budget' | 'recurring' | 'reminder';
+  kind:
+    | 'budget'
+    | 'recurring'
+    | 'reminder'
+    | 'task'
+    | 'habit'
+    | 'event'
+    | 'ota';
   severity: 'info' | 'warning' | 'danger';
   title: string;
   message: string;

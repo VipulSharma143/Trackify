@@ -10,17 +10,26 @@ import { useMemo } from 'react';
 import { Platform } from 'react-native';
 import { routePaths } from '../constants/routes';
 import { AboutScreen } from '../screens/AboutScreen';
+import { BackupScreen } from '../screens/BackupScreen';
+import { CalendarScreen } from '../screens/CalendarScreen';
 import { CategoryManagerScreen } from '../screens/CategoryManagerScreen';
 import { DiagnosticsScreen } from '../screens/DiagnosticsScreen';
+import { GlobalSearchScreen } from '../screens/GlobalSearchScreen';
+import { GoalsScreen } from '../screens/GoalsScreen';
 import { GroupRoadmapScreen } from '../screens/GroupRoadmapScreen';
+import { HabitsScreen } from '../screens/HabitsScreen';
 import { MainTabsScreen } from '../screens/MainTabsScreen';
+import { NotesScreen } from '../screens/NotesScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { RecurringManagerScreen } from '../screens/RecurringManagerScreen';
 import { RemindersScreen } from '../screens/RemindersScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { SplashScreen } from '../screens/SplashScreen';
+import { TasksScreen } from '../screens/TasksScreen';
 import { TransactionDetailScreen } from '../screens/TransactionDetailScreen';
 import { TransactionFormScreen } from '../screens/TransactionFormScreen';
+import { UpdatesScreen } from '../screens/UpdatesScreen';
+import { WhatsNewScreen } from '../screens/WhatsNewScreen';
 import { useTheme } from '../theme/ThemeContext';
 import type { RootStackParamList } from '../types/navigation.types';
 
@@ -90,6 +99,15 @@ export function AppNavigator(): React.JSX.Element {
         <Stack.Screen name="Diagnostics" component={DiagnosticsScreen} />
         <Stack.Screen name="About" component={AboutScreen} />
         <Stack.Screen name="GroupRoadmap" component={GroupRoadmapScreen} />
+        <Stack.Screen name="Tasks" component={TasksScreen} />
+        <Stack.Screen name="Habits" component={HabitsScreen} />
+        <Stack.Screen name="Calendar" component={CalendarScreen} />
+        <Stack.Screen name="Notes" component={NotesScreen} />
+        <Stack.Screen name="Goals" component={GoalsScreen} />
+        <Stack.Screen name="GlobalSearch" component={GlobalSearchScreen} />
+        <Stack.Screen name="Updates" component={UpdatesScreen} />
+        <Stack.Screen name="WhatsNew" component={WhatsNewScreen} />
+        <Stack.Screen name="Backup" component={BackupScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

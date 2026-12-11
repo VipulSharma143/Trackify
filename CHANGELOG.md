@@ -10,6 +10,30 @@ Release entries are generated from Conventional Commits by the release workflow 
 
 <!-- release-entries -->
 
+## [1.1.1] - 2026-12-11
+
+### New Features
+- **Rebranded to Avora**: Updated the application identity from Trackify to **Avora** across Android (`strings.xml`, APK launcher icons, splash background `#EADACA`), iOS (`Info.plist`, `AppIcon.appiconset`), Web (`index.html`, `favicon.png`), and in-app emblem/wordmarks (`logo.png`, `TrackifyLogo`).
+- **Complete Personal Workspace**: Added `TasksScreen` (priorities, categories, due dates, recurring tasks), `HabitsScreen` (custom habits, daily tracking, 7-day strip, streaks, 30d consistency), `CalendarScreen` (month/week grid, combined timeline of events/deadlines/recurring bills), `NotesScreen` (pinning, categories, `#tags`, search), and `GoalsScreen` (savings & personal targets with incremental deposits).
+- **Global Search & Customizable Dashboard**: Added `GlobalSearchScreen` across transactions, tasks, habits, notes, goals, and events; customizable dashboard widget visibility and ordering (`DashboardCustomizerSheet`); Today's Overview widget; Quick Actions module strip; and centered `[+]` `QuickAddSheet`.
+- **Automatic GitHub App Updates**: Added native Android OTA bundle updates (`TrackifyOtaModule`, `TrackifyOtaStore`, `MainApplication.java`) backed by a single GitHub release manifest (`ota-releases/manifest.json`), SHA-256 verification, background progress UI (`UpdatesScreen`), automatic startup crash-guard fallback, and `scripts/publish-ota.mjs`.
+- **Dedicated What's New Screen**: Added `WhatsNewScreen` showing clear, categorized release updates (`New Features`, `Improvements`, `Bug Fixes`, `Performance`, `Security`).
+- **Data Backup, CSV Export & Trash Recovery**: Added `BackupScreen` with full JSON backup export, RFC 4180 financial CSV export, backup validation with duplicate detection (`skip_duplicates` vs `import_as_copy`), and Recently Deleted recovery/removal.
+
+### Improvements
+- **Consumer-Focused Settings & Updates**: Simplified `UpdatesScreen`, `SettingsScreen`, `BackupScreen`, and `AboutScreen` for everyday users by removing developer-only channels, server configs, build numbers, diagnostics, and raw inspection clutter while keeping Appearance, Currency & Regional, Notifications, Privacy & Security, Backup, App Updates, What's New, About Avora, and Help & Support.
+- **Local Database Engine v3**: Added native Android atomic `fsync` table store (`TrackifyDatabaseModule`), Web IndexedDB storage (`tableStorage.web.ts`), in-memory `DatabaseIndexes`, and `runInTransaction` rollback protection while preserving existing user records and legacy `'Trackify'` backups.
+- **Settings Search, Week Start & Notification Center**: Added live settings search, Monday/Sunday first-day-of-week selection, Welcome Guide replay & feedback notes, and unified budget/task/habit/event alerts in `RemindersScreen` plus productivity charts in `AnalyticsScreen`.
+
+### Bug Fixes
+- **Android OTA Java Compilation**: Caught unreported `JSONException` calls inside `TrackifyOtaStore.resolveActiveBundlePath` during emergency rollback metadata updates so `:app:compileDebugJavaWithJavac` compiles cleanly.
+
+### Security
+- **App Lock & Privacy Safeguards**: Added `TrackifySecurityModule` (Android device credential authentication + salted SHA-256 PIN verification), blocking `AppLockScreen` overlay, and sanitized JSON backups that strip secret PIN hashes and salts.
+
+### Performance
+- **Render & Error Resilience**: Added `ErrorBoundary`, `SkeletonBlock` / `DashboardSkeleton`, `ToastProvider`, lightweight haptic feedback utilities, and memoized selectors.
+
 ## [1.0.1] - 2026-12-09
 
 ### Added

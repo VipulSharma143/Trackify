@@ -2,6 +2,10 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import {
+  QuickAddSheet,
+  type QuickAddTarget,
+} from '../components/common/QuickAddSheet';
+import {
   BottomNavigation,
   type MainTabId,
 } from '../components/navigation/BottomNavigation';
@@ -17,6 +21,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'MainTabs'>;
 export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
   const { colors } = useTheme();
   const [activeTab, setActiveTab] = useState<MainTabId>('Dashboard');
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -41,6 +46,16 @@ export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
     navigation.navigate('Settings');
   };
 
+  const handleQuickAddSelect = (target: QuickAddTarget) => {
+    if (target === 'expense') openAddTransaction('expense');
+    else if (target === 'income') openAddTransaction('income');
+    else if (target === 'task') navigation.navigate('Tasks');
+    else if (target === 'habit') navigation.navigate('Habits');
+    else if (target === 'event') navigation.navigate('Calendar');
+    else if (target === 'note') navigation.navigate('Notes');
+    else navigation.navigate('Goals');
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <View style={styles.body}>
@@ -51,6 +66,12 @@ export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
             onNavigateTab={setActiveTab}
             onOpenReminders={() => navigation.navigate('Reminders')}
             onOpenSettings={openSettings}
+            onOpenTasks={() => navigation.navigate('Tasks')}
+            onOpenHabits={() => navigation.navigate('Habits')}
+            onOpenCalendar={() => navigation.navigate('Calendar')}
+            onOpenNotes={() => navigation.navigate('Notes')}
+            onOpenGoals={() => navigation.navigate('Goals')}
+            onOpenGlobalSearch={() => navigation.navigate('GlobalSearch')}
           />
         ) : null}
 
@@ -83,7 +104,13 @@ export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
       <BottomNavigation
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        onQuickAdd={() => openAddTransaction('expense')}
+        onQuickAdd={() => setQuickAddOpen(true)}
+      />
+
+      <QuickAddSheet
+        visible={quickAddOpen}
+        onClose={() => setQuickAddOpen(false)}
+        onSelect={handleQuickAddSelect}
       />
     </View>
   );

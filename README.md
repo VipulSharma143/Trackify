@@ -1,17 +1,19 @@
 # Trackify
 
-Cross-platform personal finance & expense management app (Android, iOS, browser) with a local-first beta ledger and an ASP.NET Core + MongoDB cloud-sync foundation.
-**Beta stage: local-first personal finance features implemented on mobile/web.**
+Cross-platform personal finance & personal life management app (Android, iOS, browser) with a local-first schema-v3 workspace, internal native Android OTA updates, backup/restore, and an ASP.NET Core + MongoDB cloud-sync foundation.
+**Beta stage: local-first finance + tasks + habits + calendar + notes + goals workspace on mobile/web.**
 
 ## Quick start
 ```bash
-git clone https://github.com/VipulSharma143/Trackify.git
-cd Trackify
-bash scripts/check-environment.sh   # see which tools are installed
-bash scripts/build.sh               # install packages, type-check, build the API
-bash scripts/start-dev.sh           # API http://localhost:5000/swagger + app http://localhost:5173
+npm install --prefix mobile
+npm run dev --prefix mobile         # Browser preview (Vite) at http://localhost:5173
+npm start --prefix mobile           # Metro bundler for Android / iOS
 ```
-Database login and other first-time setup: [Getting started](docs/development/GETTING_STARTED.md).
+Detailed build, database, and OTA workflows:
+- [Build & Run Guide](BUILD_GUIDE.md)
+- [Database Architecture Guide](DATABASE_GUIDE.md)
+- [Internal OTA Update Guide](OTA_UPDATE_GUIDE.md)
+- [Getting started](docs/development/GETTING_STARTED.md)
 
 ## About
 **Purpose:** a clean, runnable, verifiable base to build features on. **Includes:** one React Native codebase for Android, iOS and the browser, sample screens, a REST API with health/system endpoints and Swagger, MongoDB via the official .NET driver, helper scripts, CI/CD and release automation.
@@ -45,5 +47,5 @@ Versions follow [Semantic Versioning](RELEASE_PROCESS.md#versioning) and are cre
 [Security policy](SECURITY.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Contributing](CONTRIBUTING.md) · [AI agent rules](AGENTS.md)
 
 ## Status and support
-Mobile personal-finance beta checks (`typecheck`, `lint`, `format:check`, 7 Jest suites / 20 tests, `build:web`) pass locally; Android APK, iOS native builds, and the backend `.NET 10` build were not compiled in this environment. Details: [Project status](docs/PROJECT_STATUS.md) · [All documentation](docs/README.md).
+Mobile personal-finance & life workspace checks (`typecheck`, `lint`, `format:check`, Jest suites, `build:web`, and `react-native bundle --platform android`) are verified directly via npm/node in CI and locally; native Gradle APK compilation, iOS Xcode builds, and `.NET 10` backend compilation depend on native SDKs outside JS-only sandboxes. Details: [Project status](docs/PROJECT_STATUS.md) · [All documentation](docs/README.md).
 Questions and bugs: open a GitHub issue (templates provided). Contact: Vipul Sharma, vipulxharma@gmail.com. Security issues: [SECURITY.md](SECURITY.md).

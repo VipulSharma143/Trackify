@@ -67,6 +67,33 @@ function writeTextIfChanged(relPath, nextContent) {
   return true;
 }
 
+function categorizeHeading(heading) {
+  const normalized = heading.trim().toLowerCase();
+  if (normalized.includes('added') || normalized.includes('new feature')) {
+    return 'newFeatures';
+  }
+  if (normalized.includes('fixed') || normalized.includes('bug')) {
+    return 'bugFixes';
+  }
+  if (normalized.includes('security')) {
+    return 'security';
+  }
+  if (normalized.includes('performance') || normalized.includes('optimi')) {
+    return 'performance';
+  }
+  return 'improvements';
+}
+
+function emptyCategories() {
+  return {
+    newFeatures: [],
+    improvements: [],
+    bugFixes: [],
+    security: [],
+    performance: [],
+  };
+}
+
 function parseChangelogSections(markdown) {
   const marker = '<!-- release-entries -->';
   const markerIdx = markdown.indexOf(marker);
@@ -76,6 +103,7 @@ function parseChangelogSections(markdown) {
   const lines = afterMarker.split(/\r?\n/);
   const sections = [];
   let current = null;
+  let activeCategory = 'improvements';
 
   for (const line of lines) {
     if (line.startsWith('## ')) {
@@ -88,31 +116,47 @@ function parseChangelogSections(markdown) {
         heading,
         version: relMatch ? relMatch[1] : heading,
         date: relMatch && relMatch[2] ? relMatch[2] : null,
+        releaseType: relMatch ? 'beta' : 'foundation',
         highlights: [],
+        categories: emptyCategories(),
       };
+      activeCategory = 'improvements';
     } else if (current) {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('- ')) {
-        current.highlights.push(trimmed.slice(2).trim());
+      if (line.startsWith('### ')) {
+        activeCategory = categorizeHeading(line.slice(4));
+      } else {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('- ')) {
+          const item = trimmed.slice(2).trim();
+          current.highlights.push(item);
+          current.categories[activeCategory].push(item);
+        }
       }
     }
   }
   if (current) sections.push(current);
 
-  // Also include [Unreleased] highlights at the top if present
   const unreleasedMatch =
     /## \[Unreleased\]([\s\S]*?)(?=<!-- release-entries -->|$)/.exec(markdown);
   const unreleasedHighlights = [];
+  const unreleasedCategories = emptyCategories();
+  let unreleasedBucket = 'improvements';
   if (unreleasedMatch) {
     for (const line of unreleasedMatch[1].split(/\r?\n/)) {
-      const trimmed = line.trim();
-      if (trimmed.startsWith('- ')) {
-        unreleasedHighlights.push(trimmed.slice(2).trim());
+      if (line.startsWith('### ')) {
+        unreleasedBucket = categorizeHeading(line.slice(4));
+      } else {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('- ')) {
+          const item = trimmed.slice(2).trim();
+          unreleasedHighlights.push(item);
+          unreleasedCategories[unreleasedBucket].push(item);
+        }
       }
     }
   }
 
-  return { unreleasedHighlights, sections };
+  return { unreleasedHighlights, unreleasedCategories, sections };
 }
 
 function backfillMissingGitTags(changelogText) {
@@ -227,6 +271,10 @@ function escapeTsString(value) {
   return value.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 }
 
+function formatStringArray(items, indent) {
+  return items.map(h => `${indent}'${escapeTsString(h)}',`).join('\n');
+}
+
 function buildDeviceChangelogTs(version, buildNumber, parsedChangelog) {
   const entries = [];
 
@@ -234,7 +282,9 @@ function buildDeviceChangelogTs(version, buildNumber, parsedChangelog) {
     entries.push({
       version: 'Unreleased (Next)',
       date: null,
-      highlights: parsedChangelog.unreleasedHighlights.slice(0, 12),
+      releaseType: 'ota',
+      highlights: parsedChangelog.unreleasedHighlights.slice(0, 15),
+      categories: parsedChangelog.unreleasedCategories,
     });
   }
 
@@ -242,23 +292,42 @@ function buildDeviceChangelogTs(version, buildNumber, parsedChangelog) {
     entries.push({
       version: sec.version,
       date: sec.date,
-      highlights: sec.highlights.slice(0, 15),
+      releaseType: sec.releaseType ?? 'beta',
+      highlights: sec.highlights.slice(0, 18),
+      categories: sec.categories ?? emptyCategories(),
     });
   }
 
   const formattedEntries = entries
     .map(entry => {
       const dateLiteral = entry.date ? `'${escapeTsString(entry.date)}'` : 'null';
-      const lines = entry.highlights
-        .map(h => `      '${escapeTsString(h)}',`)
-        .join('\n');
+      const lines = formatStringArray(entry.highlights, '      ');
+      const cats = entry.categories;
       return [
         '  {',
         `    version: '${escapeTsString(entry.version)}',`,
         `    date: ${dateLiteral},`,
+        `    releaseType: '${escapeTsString(entry.releaseType)}',`,
         '    highlights: [',
         lines,
         '    ],',
+        '    categories: {',
+        '      newFeatures: [',
+        formatStringArray(cats.newFeatures.slice(0, 8), '        '),
+        '      ],',
+        '      improvements: [',
+        formatStringArray(cats.improvements.slice(0, 8), '        '),
+        '      ],',
+        '      bugFixes: [',
+        formatStringArray(cats.bugFixes.slice(0, 8), '        '),
+        '      ],',
+        '      security: [',
+        formatStringArray(cats.security.slice(0, 6), '        '),
+        '      ],',
+        '      performance: [',
+        formatStringArray(cats.performance.slice(0, 6), '        '),
+        '      ],',
+        '    },',
         '  },',
       ].join('\n');
     })
@@ -266,10 +335,20 @@ function buildDeviceChangelogTs(version, buildNumber, parsedChangelog) {
 
   return [
     '// Auto-generated by scripts/sync-version.mjs from CHANGELOG.md.',
+    'export type ChangelogCategories = {',
+    '  newFeatures: ReadonlyArray<string>;',
+    '  improvements: ReadonlyArray<string>;',
+    '  bugFixes: ReadonlyArray<string>;',
+    '  security: ReadonlyArray<string>;',
+    '  performance: ReadonlyArray<string>;',
+    '};',
+    '',
     'export type ChangelogEntry = {',
     '  version: string;',
     '  date: string | null;',
+    '  releaseType: string;',
     '  highlights: ReadonlyArray<string>;',
+    '  categories: ChangelogCategories;',
     '};',
     '',
     `export const SYNCED_VERSION = '${escapeTsString(version)}';`,

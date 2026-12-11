@@ -54,7 +54,21 @@ export type AppIconName =
   | 'users'
   | 'download'
   | 'upload'
-  | 'expand';
+  | 'expand'
+  | 'tasks'
+  | 'habits'
+  | 'notes'
+  | 'goals'
+  | 'pin'
+  | 'lock'
+  | 'unlock'
+  | 'refresh'
+  | 'cloud-download'
+  | 'history'
+  | 'backup'
+  | 'flame'
+  | 'sliders'
+  | 'chevron-up';
 
 type AppIconProps = {
   name: AppIconName;
@@ -444,5 +458,109 @@ function renderIconPaths(
       return <Path d="M12 16V5M7 9l5-5 5 5M4 20h16" {...p} />;
     case 'expand':
       return <Path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" {...p} />;
+    case 'tasks':
+      return (
+        <>
+          <Rect x="3" y="4" width="18" height="16" rx="3" {...p} />
+          <Polyline points="8 11 11 14 16 8" {...p} />
+        </>
+      );
+    case 'habits':
+      return (
+        <>
+          <Circle cx="12" cy="12" r="9" {...p} />
+          <Polyline points="8.5 12.5 11 15 16 9" {...p} />
+        </>
+      );
+    case 'notes':
+      return (
+        <>
+          <Path
+            d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"
+            {...p}
+          />
+          <Polyline points="15 3 15 8 20 8" {...p} />
+          <Path d="M8 13h8M8 17h5" {...p} />
+        </>
+      );
+    case 'goals':
+      return (
+        <>
+          <Circle cx="12" cy="12" r="9" {...p} />
+          <Circle cx="12" cy="12" r="5" {...p} />
+          <Circle cx="12" cy="12" r="1.5" fill={color} />
+        </>
+      );
+    case 'pin':
+      return (
+        <>
+          <Path d="M12 17v5M9 4h6l-1 5 3 3v2H7v-2l3-3-1-5z" {...p} />
+        </>
+      );
+    case 'lock':
+      return (
+        <>
+          <Rect x="4" y="11" width="16" height="10" rx="2" {...p} />
+          <Path d="M8 11V7a4 4 0 0 1 8 0v4" {...p} />
+        </>
+      );
+    case 'unlock':
+      return (
+        <>
+          <Rect x="4" y="11" width="16" height="10" rx="2" {...p} />
+          <Path d="M8 11V7a4 4 0 0 1 7.6-1.7" {...p} />
+        </>
+      );
+    case 'refresh':
+      return (
+        <>
+          <Path d="M21 12a9 9 0 1 1-2.64-6.36" {...p} />
+          <Polyline points="21 3 21 9 15 9" {...p} />
+        </>
+      );
+    case 'cloud-download':
+      return (
+        <>
+          <Path
+            d="M19 16.5a4 4 0 0 0-1-7.87 6 6 0 0 0-11.5-1.4A4.5 4.5 0 0 0 5 16.5"
+            {...p}
+          />
+          <Path d="M12 12v8M9 17l3 3 3-3" {...p} />
+        </>
+      );
+    case 'history':
+      return (
+        <>
+          <Path d="M3 12a9 9 0 1 0 3-6.7L3 8" {...p} />
+          <Polyline points="3 3 3 8 8 8" {...p} />
+          <Polyline points="12 7 12 12 15 14" {...p} />
+        </>
+      );
+    case 'backup':
+      return (
+        <>
+          <Path d="M4 7a8 3 0 1 0 16 0A8 3 0 1 0 4 7" {...p} />
+          <Path d="M4 7v5c0 1.66 3.58 3 8 3s8-1.34 8-3V7" {...p} />
+          <Path d="M4 12v5c0 1.66 3.58 3 8 3s8-1.34 8-3v-5" {...p} />
+        </>
+      );
+    case 'flame':
+      return (
+        <Path
+          d="M12 22c4.4 0 7-3 7-7 0-3.5-2.5-6-4-8-.3 2-1.5 3-2.5 3C13 6 11.5 3.5 9 2c.3 3.2-1 5.2-2.5 7C5.5 10.2 5 12.2 5 15c0 4 2.6 7 7 7z"
+          {...p}
+        />
+      );
+    case 'sliders':
+      return (
+        <>
+          <Path
+            d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4"
+            {...p}
+          />
+        </>
+      );
+    case 'chevron-up':
+      return <Polyline points="18 15 12 9 6 15" {...p} />;
   }
 }

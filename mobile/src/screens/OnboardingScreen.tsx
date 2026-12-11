@@ -22,7 +22,7 @@ import type { RootStackParamList } from '../types/navigation.types';
 type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
 
 export const BETA_DATA_DISCLAIMER =
-  'Trackify is currently in beta. Your data is stored locally on this device. Uninstalling the application or clearing its data may permanently delete your information. Cloud backup and synchronisation are currently in development.';
+  'Avora is currently in beta. Your data is stored locally on this device. Uninstalling the application or clearing its data may permanently delete your information — please export regular backups from Settings. Cloud backup and synchronisation are currently in development.';
 
 type SlideSpec = {
   id: string;

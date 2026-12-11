@@ -19,6 +19,8 @@ import { EmptyState } from '../components/common/EmptyState';
 import { InputField } from '../components/common/InputField';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { useFinance } from '../context/FinanceContext';
+import { useLife } from '../context/LifeContext';
+import { getHabitStats, toDateKey } from '../services/lifeCalculations';
 import { requestNotificationPermission } from '../services/notification.service';
 import { useTheme } from '../theme/ThemeContext';
 import type { RootStackParamList } from '../types/navigation.types';
@@ -37,6 +39,69 @@ export function RemindersScreen({ navigation }: Props): React.JSX.Element {
     deleteReminder,
     updatePreferences,
   } = useFinance();
+  const { tasks, habits, habitLogs, events, otaState } = useLife();
+
+  const todayKey = toDateKey(new Date());
+  const dueTasks = tasks.filter(
+    t =>
+      t.status === 'pending' && t.dueAtIso && toDateKey(t.dueAtIso) <= todayKey,
+  );
+  const pendingHabitsToday = habits.filter(
+    h => !getHabitStats(h, habitLogs).todayCompleted,
+  );
+  const todayEvents = events.filter(e => toDateKey(e.dateIso) === todayKey);
+
+  const combinedAlerts = [
+    ...alerts,
+    ...(otaState.status === 'available' || otaState.status === 'ready'
+      ? [
+          {
+            id: 'ota-alert',
+            kind: 'ota' as const,
+            severity: 'info' as const,
+            title: `Update ${
+              otaState.availableManifest?.otaVersion ?? ''
+            } Available`,
+            message:
+              'Open Settings → App Updates to install the latest version.',
+            createdAtIso: new Date().toISOString(),
+          },
+        ]
+      : []),
+    ...dueTasks.map(t => ({
+      id: `task-alert-${t.id}`,
+      kind: 'task' as const,
+      severity: (t.dueAtIso && toDateKey(t.dueAtIso) < todayKey
+        ? 'danger'
+        : 'warning') as 'danger' | 'warning',
+      title: `Task Due: ${t.title}`,
+      message: `${t.category} • Priority: ${t.priority}`,
+      createdAtIso: t.dueAtIso ?? t.createdAtUtc,
+    })),
+    ...(pendingHabitsToday.length > 0
+      ? [
+          {
+            id: 'habits-daily-alert',
+            kind: 'habit' as const,
+            severity: 'info' as const,
+            title: `${pendingHabitsToday.length} Daily Habit(s) Remaining`,
+            message: pendingHabitsToday
+              .map(h => h.title)
+              .slice(0, 3)
+              .join(', '),
+            createdAtIso: new Date().toISOString(),
+          },
+        ]
+      : []),
+    ...todayEvents.map(ev => ({
+      id: `event-alert-${ev.id}`,
+      kind: 'event' as const,
+      severity: 'info' as const,
+      title: `Today's Event: ${ev.title}`,
+      message: ev.category,
+      createdAtIso: ev.dateIso,
+    })),
+  ];
 
   const [sheetOpen, setSheetOpen] = useState(false);
   const [title, setTitle] = useState('');
@@ -142,7 +207,7 @@ export function RemindersScreen({ navigation }: Props): React.JSX.Element {
                     setPermissionMessage(
                       granted
                         ? 'Browser notifications enabled.'
-                        : 'Browser notification permission not granted; alerts remain visible inside Trackify.',
+                        : 'Browser notification permission not granted; alerts remain visible inside Avora.',
                     );
                   })
                   .catch(() => undefined);
@@ -162,13 +227,14 @@ export function RemindersScreen({ navigation }: Props): React.JSX.Element {
         ) : null}
       </AppCard>
 
-      <AppCard title={`Active System Alerts (${alerts.length})`}>
-        {alerts.length === 0 ? (
+      <AppCard title={`Notification Center (${combinedAlerts.length})`}>
+        {combinedAlerts.length === 0 ? (
           <Text style={[typography.caption, { color: colors.textMuted }]}>
-            No active budget or recurring alerts right now.
+            No active budget, task, habit, event, or OTA notifications right
+            now.
           </Text>
         ) : (
-          alerts.map(alert => {
+          combinedAlerts.map(alert => {
             const color =
               alert.severity === 'danger'
                 ? colors.danger

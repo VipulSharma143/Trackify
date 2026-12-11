@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { logo } from '../../assets/images';
 import { useTheme } from '../../theme/ThemeContext';
 import { BetaBadge } from './BetaBadge';
 
@@ -11,7 +11,7 @@ type TrackifyLogoProps = {
 };
 
 /**
- * Minimal Nothing-style geometric dot-matrix Trackify mark.
+ * Avora brand mark and wordmark rendered from the application emblem.
  */
 export function TrackifyLogo({
   size = 42,
@@ -19,45 +19,33 @@ export function TrackifyLogo({
   showBetaBadge = false,
   tagline,
 }: TrackifyLogoProps): React.JSX.Element {
-  const { colors, typography, spacing, isDark } = useTheme();
-  const frameBg = isDark ? '#111114' : '#0B0B0D';
-  const strokeCol = '#FFFFFF';
+  const { colors, typography, spacing } = useTheme();
+  const radius = Math.round(size * 0.26);
 
   return (
     <View style={styles.row}>
-      <Svg
-        width={size}
-        height={size}
-        viewBox="0 0 100 100"
-        accessibilityLabel="Trackify logo"
+      <View
+        style={[
+          styles.iconFrame,
+          {
+            width: size,
+            height: size,
+            borderRadius: radius,
+            borderColor: colors.borderStrong,
+          },
+        ]}
       >
-        <Rect
-          x="3"
-          y="3"
-          width="94"
-          height="94"
-          rx="26"
-          fill={frameBg}
-          stroke={colors.borderStrong}
-          strokeWidth="2"
+        <Image
+          source={logo}
+          accessibilityLabel="Avora logo"
+          resizeMode="cover"
+          style={{
+            width: size,
+            height: size,
+            borderRadius: radius,
+          }}
         />
-        {/* Dot-matrix T */}
-        <Circle cx="28" cy="30" r="5" fill={strokeCol} />
-        <Circle cx="42.5" cy="30" r="5" fill={strokeCol} />
-        <Circle cx="57.5" cy="30" r="5" fill={strokeCol} />
-        <Circle cx="72" cy="30" r="5" fill={strokeCol} />
-        <Circle cx="50" cy="44" r="5" fill={strokeCol} />
-        <Circle cx="50" cy="58" r="5" fill={strokeCol} />
-        <Circle cx="50" cy="72" r="5" fill={strokeCol} />
-        {/* Signature Nothing accent pulse node */}
-        <Path
-          d="M27 70 L39 60 M61 54 L73 43"
-          stroke={colors.primary}
-          strokeWidth="4.5"
-          strokeLinecap="round"
-        />
-        <Circle cx="73" cy="43" r="6" fill={colors.primary} />
-      </Svg>
+      </View>
 
       {showWordmark ? (
         <View style={{ marginLeft: spacing.sm + 2 }}>
@@ -65,10 +53,10 @@ export function TrackifyLogo({
             <Text
               style={[
                 typography.heading,
-                { color: colors.text, letterSpacing: 1.4 },
+                { color: colors.text, letterSpacing: 1.6 },
               ]}
             >
-              TRACKIFY
+              AVORA
             </Text>
             {showBetaBadge ? (
               <View style={{ marginLeft: spacing.xs + 2 }}>
@@ -91,6 +79,10 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  iconFrame: {
+    overflow: 'hidden',
+    borderWidth: 1,
   },
   wordmarkRow: {
     flexDirection: 'row',

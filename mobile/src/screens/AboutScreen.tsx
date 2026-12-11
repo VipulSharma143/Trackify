@@ -1,11 +1,12 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { StyleSheet, Text, View } from 'react-native';
+import { AppButton } from '../components/common/AppButton';
 import { AppCard } from '../components/common/AppCard';
 import { AppHeader } from '../components/common/AppHeader';
 import { TrackifyLogo } from '../components/common/TrackifyLogo';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
-import { APP_BUILD_NUMBER, APP_VERSION } from '../shared/appInfo';
-import { CHANGELOG_ENTRIES } from '../shared/changelog';
+import { useLife } from '../context/LifeContext';
+import { APP_VERSION } from '../shared/appInfo';
 import { useTheme } from '../theme/ThemeContext';
 import type { RootStackParamList } from '../types/navigation.types';
 import { BETA_DATA_DISCLAIMER } from './OnboardingScreen';
@@ -14,11 +15,13 @@ type Props = NativeStackScreenProps<RootStackParamList, 'About'>;
 
 export function AboutScreen({ navigation }: Props): React.JSX.Element {
   const { colors, spacing, typography } = useTheme();
+  const { otaState } = useLife();
+  const displayVersion = otaState.installedOtaVersion || APP_VERSION;
 
   return (
     <ScreenContainer>
       <AppHeader
-        title="About Trackify"
+        title="About Avora"
         showBack
         onBack={() => navigation.goBack()}
       />
@@ -29,72 +32,44 @@ export function AboutScreen({ navigation }: Props): React.JSX.Element {
             size={54}
             showWordmark
             showBetaBadge
-            tagline={`Version ${APP_VERSION} (Build ${APP_BUILD_NUMBER}) · Local-First Beta`}
+            tagline={`Version ${displayVersion}`}
           />
         </View>
         <Text style={[typography.body, { color: colors.textSecondary }]}>
-          Trackify is a personal finance and expense management application
-          built to give you immediate clarity over your spending, income,
-          budgets, and financial habits.
+          Avora is your personal finance and daily organization companion,
+          helping you stay on top of spending, budgets, tasks, habits, and
+          personal goals with clarity.
         </Text>
       </AppCard>
 
-      <AppCard title="Beta Data Policy">
+      <AppCard title="Your Privacy & Data">
         <Text style={[typography.body, { color: colors.textSecondary }]}>
           {BETA_DATA_DISCLAIMER}
         </Text>
       </AppCard>
 
-      <AppCard
-        title="Release History & Changelog"
-        subtitle="Synced across Android, iOS, and Web"
-      >
-        {CHANGELOG_ENTRIES.map((entry, idx) => (
-          <View
-            key={entry.version}
-            style={[
-              styles.changelogBlock,
-              {
-                borderBottomColor: colors.border,
-                borderBottomWidth:
-                  idx === CHANGELOG_ENTRIES.length - 1
-                    ? 0
-                    : StyleSheet.hairlineWidth,
-                paddingBottom:
-                  idx === CHANGELOG_ENTRIES.length - 1 ? 0 : spacing.sm,
-                marginBottom:
-                  idx === CHANGELOG_ENTRIES.length - 1 ? 0 : spacing.sm,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                typography.bodyStrong,
-                { color: colors.primary, marginBottom: spacing.xs },
-              ]}
-            >
-              {entry.version}
-              {entry.date ? ` · ${entry.date}` : ''}
-            </Text>
-            {entry.highlights.slice(0, 5).map(item => (
-              <Text
-                key={item}
-                style={[
-                  typography.caption,
-                  { color: colors.textMuted, marginBottom: 3 },
-                ]}
-              >
-                • {item.replace(/\*\*/g, '')}
-              </Text>
-            ))}
-          </View>
-        ))}
+      <AppCard title="Updates & Changelog">
+        <View style={styles.btnRow}>
+          <AppButton
+            title="Check for Updates"
+            size="sm"
+            icon="refresh"
+            onPress={() => navigation.navigate('Updates')}
+          />
+          <AppButton
+            title="What's New"
+            size="sm"
+            variant="secondary"
+            icon="history"
+            onPress={() => navigation.navigate('WhatsNew')}
+          />
+        </View>
       </AppCard>
 
-      <AppCard title="Technology & Architecture">
-        <Text style={[typography.body, { color: colors.textMuted }]}>
-          React Native + TypeScript (Android, iOS, React Native Web) · ASP.NET
-          Core Web API (.NET 10) · MongoDB (cloud sync foundation)
+      <AppCard title="Help & Support">
+        <Text style={[typography.body, { color: colors.textSecondary }]}>
+          Need assistance or want to share feedback? Contact support at
+          vipulxharma@gmail.com.
         </Text>
       </AppCard>
     </ScreenContainer>
@@ -106,5 +81,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  changelogBlock: {},
+  btnRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
 });

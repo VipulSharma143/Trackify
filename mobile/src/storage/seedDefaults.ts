@@ -3,8 +3,37 @@ import type {
   PaymentMethod,
   UserPreferences,
 } from '../types/finance.types';
+import type { DashboardWidgetConfig } from '../types/life.types';
 
 const SEED_TIME = '2026-01-01T00:00:00.000Z';
+
+export const DEFAULT_DASHBOARD_WIDGETS: DashboardWidgetConfig[] = [
+  { id: 'todayOverview', label: "Today's Overview", visible: true, order: 0 },
+  {
+    id: 'balanceSummary',
+    label: 'Financial Overview',
+    visible: true,
+    order: 1,
+  },
+  { id: 'quickActions', label: 'Quick Actions', visible: true, order: 2 },
+  {
+    id: 'weeklyChart',
+    label: 'Weekly Spending Chart',
+    visible: true,
+    order: 3,
+  },
+  { id: 'budgetProgress', label: 'Budget & Insights', visible: true, order: 4 },
+  { id: 'pendingTasks', label: 'Pending Tasks', visible: true, order: 5 },
+  { id: 'habitProgress', label: 'Daily Habits', visible: true, order: 6 },
+  { id: 'upcomingEvents', label: 'Upcoming Events', visible: true, order: 7 },
+  { id: 'savingsGoals', label: 'Goals Progress', visible: true, order: 8 },
+  {
+    id: 'recentTransactions',
+    label: 'Recent Activity',
+    visible: true,
+    order: 9,
+  },
+];
 
 export const DEFAULT_PREFERENCES: UserPreferences = {
   currency: 'INR',
@@ -13,7 +42,15 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   notificationsEnabled: true,
   budgetAlertsEnabled: true,
   recurringRemindersEnabled: true,
-  schemaVersion: 2,
+  firstDayOfWeek: 'monday',
+  dashboardWidgets: DEFAULT_DASHBOARD_WIDGETS,
+  appLockEnabled: false,
+  appLockUseDeviceAuth: false,
+  appLockPinHash: null,
+  appLockPinSalt: null,
+  installedOtaVersion: null,
+  lastBackupAtUtc: null,
+  schemaVersion: 3,
 };
 
 export function createDefaultCategories(): Category[] {

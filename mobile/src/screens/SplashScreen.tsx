@@ -48,7 +48,7 @@ export function SplashScreen({ navigation }: Props): React.JSX.Element {
   return (
     <View
       style={[styles.container, { backgroundColor: colors.background }]}
-      accessibilityLabel="Trackify startup screen"
+      accessibilityLabel="Avora startup screen"
     >
       <Animated.View
         style={[styles.centerBlock, { opacity, transform: [{ scale }] }]}
@@ -61,7 +61,7 @@ export function SplashScreen({ navigation }: Props): React.JSX.Element {
               { color: colors.text, letterSpacing: 2.2 },
             ]}
           >
-            TRACKIFY
+            AVORA
           </Text>
           <View style={{ marginLeft: spacing.sm }}>
             <BetaBadge />

@@ -14,4 +14,13 @@ export const routePaths: Record<keyof RootStackParamList, string> = {
   Diagnostics: 'diagnostics',
   About: 'about',
   GroupRoadmap: 'roadmap/groups',
+  Tasks: 'tasks',
+  Habits: 'habits',
+  Calendar: 'calendar',
+  Notes: 'notes',
+  Goals: 'goals',
+  GlobalSearch: 'search',
+  Updates: 'updates',
+  WhatsNew: 'whats-new',
+  Backup: 'backup',
 };

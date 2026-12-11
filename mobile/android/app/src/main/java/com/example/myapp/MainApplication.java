@@ -19,8 +19,11 @@ public class MainApplication extends Application implements ReactApplication {
   public ReactHost getReactHost() {
     if (reactHost == null) {
       List<ReactPackage> packages = new PackageList(this).getPackages();
-      // Packages that cannot be autolinked yet can be added manually here, for example:
-      // packages.add(new MyReactNativePackage());
+      packages.add(new TrackifyPackage());
+
+      String otaBundlePath =
+          TrackifyOtaStore.resolveActiveBundlePath(
+              getApplicationContext(), BuildConfig.VERSION_NAME);
 
       // Kotlin default arguments are not available from Java, so every argument is passed.
       reactHost =
@@ -29,7 +32,7 @@ public class MainApplication extends Application implements ReactApplication {
               packages,
               "index", // jsMainModulePath
               "index.android.bundle", // jsBundleAssetPath
-              null, // jsBundleFilePath
+              otaBundlePath, // jsBundleFilePath (active OTA bundle if verified, else APK assets)
               null, // jsRuntimeFactory (Hermes by default)
               ReactBuildConfig.DEBUG, // useDevSupport
               Collections.emptyList(), // cxxReactPackageProviders

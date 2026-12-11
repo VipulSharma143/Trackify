@@ -25,7 +25,7 @@ export function dispatchLocalNotification(alert: AppNotificationAlert): void {
     window.Notification.permission === 'granted'
   ) {
     try {
-      const notification = new window.Notification(`Trackify: ${alert.title}`, {
+      const notification = new window.Notification(`Avora: ${alert.title}`, {
         body: alert.message,
       });
       notification.onclick = () => window.focus();
