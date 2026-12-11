@@ -34,6 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -43,10 +44,19 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('backend/*.csproj') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
       - name: Sync version and changelog to devices
         run: node scripts/sync-version.mjs --backfill-tags
       - name: Build web app
@@ -54,14 +64,7 @@ jobs:
           npm ci --prefix mobile
           npm run build:web --prefix mobile
       - name: Build Android APK
-        run: |
-          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          if [ -d "$SDK_DIR/cmdline-tools" ]; then yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true; fi
-          cd mobile/android
-          chmod +x ./gradlew
-          ./gradlew assembleRelease
-          mkdir -p ../../publish/apk
-          cp app/build/outputs/apk/release/app-release.apk ../../publish/apk/trackify-release.apk
+        run: bash scripts/build-android-release.sh publish/apk/avora-release.apk
       - name: Publish API
         run: dotnet publish backend --configuration Release --output publish/api
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -69,7 +72,7 @@ jobs:
           name: production-${{ github.sha }}
           path: |
             publish/api
-            publish/apk/trackify-release.apk
+            publish/apk/avora-release.apk
             mobile/dist-web
             CHANGELOG.md
           if-no-files-found: error

@@ -40,19 +40,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+      - name: Install mobile dependencies
+        run: npm ci --prefix mobile
       - name: Build Android APK with changelog
-        run: |
-          npm ci --prefix mobile
-          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          if [ -d "$SDK_DIR/cmdline-tools" ]; then yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true; fi
-          cd mobile/android
-          chmod +x ./gradlew
-          ./gradlew assembleRelease
+        run: bash scripts/build-android-release.sh publish/apk/avora-release.apk
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: trackify-master-apk-${{ github.sha }}
+          name: avora-master-apk-${{ github.sha }}
           path: |
-            mobile/android/app/build/outputs/apk/release/app-release.apk
+            publish/apk/avora-release.apk
             CHANGELOG.md
           if-no-files-found: error
           retention-days: 14

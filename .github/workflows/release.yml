@@ -35,6 +35,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        if: ${{ steps.version.outputs.release == 'true' }}
+        with:
+          gradle-home-cache-cleanup: true
       - name: Compute next version and notes
         id: version
         env:
@@ -60,18 +64,13 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
         run: |
           npm ci --prefix mobile
-          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          if [ -d "$SDK_DIR/cmdline-tools" ]; then yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true; fi
-          cd mobile/android
-          chmod +x ./gradlew
-          ./gradlew assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "../../release-out/trackify-$TAG.apk"
+          bash scripts/build-android-release.sh "release-out/avora-$TAG.apk"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ steps.version.outputs.release == 'true' }}
         with:
           name: release-apk-${{ steps.version.outputs.tag }}
           path: |
-            release-out/trackify-${{ steps.version.outputs.tag }}.apk
+            release-out/avora-${{ steps.version.outputs.tag }}.apk
             release-out/CHANGELOG-${{ steps.version.outputs.tag }}.md
             release-out/release-notes.md
           if-no-files-found: error
@@ -86,7 +85,7 @@ jobs:
             echo "Release $TAG already exists; skipping."
           else
             gh release create "$TAG" \
-              "release-out/trackify-$TAG.apk" \
+              "release-out/avora-$TAG.apk" \
               "release-out/CHANGELOG-$TAG.md" \
               --target "$GITHUB_SHA" \
               --title "$TAG" \

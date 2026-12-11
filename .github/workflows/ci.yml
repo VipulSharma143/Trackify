@@ -22,6 +22,7 @@ jobs:
     name: PR title
     if: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: PR title must follow Conventional Commits (it becomes the squash commit message)
         env:
