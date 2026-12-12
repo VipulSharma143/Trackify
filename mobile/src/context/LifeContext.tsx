@@ -8,6 +8,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
+import { AppState } from 'react-native';
 import { DEFAULT_NATIVE_RUNTIME_VERSION } from '../constants/otaConfig';
 import { isActiveRecord } from '../services/financeCalculations';
 import { addDaysToKey, toDateKey } from '../services/lifeCalculations';
@@ -263,6 +264,20 @@ export function LifeProvider({ children }: PropsWithChildren) {
     startupCheckedRef.current = true;
     checkOtaUpdates(true).catch(() => undefined);
   }, [checkOtaUpdates, isReady]);
+
+  useEffect(() => {
+    if (!isReady) return;
+    const sub = AppState.addEventListener('change', nextState => {
+      if (nextState !== 'active') return;
+      const last = otaState.lastCheckedAtUtc
+        ? new Date(otaState.lastCheckedAtUtc).getTime()
+        : 0;
+      if (Date.now() - last > 5 * 60 * 1000) {
+        checkOtaUpdates(true).catch(() => undefined);
+      }
+    });
+    return () => sub.remove();
+  }, [checkOtaUpdates, isReady, otaState.lastCheckedAtUtc]);
 
   const downloadOtaUpdate = useCallback(async () => {
     const manifest = otaState.availableManifest;

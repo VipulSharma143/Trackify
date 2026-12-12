@@ -1,4 +1,5 @@
 import { PermissionsAndroid, Platform, Vibration } from 'react-native';
+import { resolveAndroidOtaAsset } from '../src/utils/configureOtaAssets';
 import {
   __resetHapticsPermissionCacheForTest,
   triggerSelectionHaptic,
@@ -369,6 +370,56 @@ test('Android haptics never invoke Vibration.vibrate without VIBRATE permission'
   } finally {
     vibrateSpy.mockRestore();
     checkSpy.mockRestore();
+    Object.defineProperty(Platform, 'OS', {
+      value: originalOs,
+      configurable: true,
+    });
+  }
+});
+
+test('Android OTA asset resolver redirects file:// bundles to APK drawable resource IDs', () => {
+  const originalOs = Platform.OS;
+  Object.defineProperty(Platform, 'OS', {
+    value: 'android',
+    configurable: true,
+  });
+
+  try {
+    const drawableResult = {
+      __packager_asset: true,
+      width: 512,
+      height: 512,
+      uri: 'src_assets_images_logo',
+      scale: 1,
+    };
+
+    // File-system OTA bundle (non-server): falls back to APK drawable resource identifier.
+    expect(
+      resolveAndroidOtaAsset({
+        isLoadedFromFileSystem: () => true,
+        isLoadedFromServer: () => false,
+        resourceIdentifierWithoutScale: () => drawableResult,
+      }),
+    ).toEqual(drawableResult);
+
+    // Metro dev server: leaves default server resolution untouched.
+    expect(
+      resolveAndroidOtaAsset({
+        isLoadedFromFileSystem: () => true,
+        isLoadedFromServer: () => true,
+        resourceIdentifierWithoutScale: () => drawableResult,
+      }),
+    ).toBeNull();
+
+    // APK assets:// bundle: leaves default resolution untouched.
+    expect(
+      resolveAndroidOtaAsset({
+        isLoadedFromFileSystem: () => false,
+        isLoadedFromServer: () => false,
+        resourceIdentifierWithoutScale: () => drawableResult,
+      }),
+    ).toBeNull();
+  } finally {
     Object.defineProperty(Platform, 'OS', {
       value: originalOs,
       configurable: true,

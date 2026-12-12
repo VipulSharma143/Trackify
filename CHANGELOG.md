@@ -10,6 +10,17 @@ Release entries are generated from Conventional Commits by the release workflow 
 
 <!-- release-entries -->
 
+## [1.2.4] - 2026-12-12
+
+### New Features
+- **Dashboard Update Banner & Foreground Auto-Check**: Avora now checks GitHub automatically on startup and whenever returning to the app after idle time, displaying a prominent **New Update Available** card on `DashboardScreen` (`available`, `downloading`, or `ready`) that opens **Settings → App Updates** in one tap.
+
+### Improvements
+- **Android OTA Bundled Image Compatibility**: Added startup `configureOtaAndroidAssets` registration in `App.tsx` (with clean `.web.ts` counterpart) so Android OTA bundles running from `file://` storage resolve all static images natively from the installed APK's drawable resources without extra asset bundle downloads.
+
+### Bug Fixes
+- **Fixed Blank Images After Android OTA Updates**: Added `configureOtaAndroidAssets` (`Image.resolveAssetSource.addCustomSourceTransformer`) so static bundled images (`logo.png`, status icons, and navigation icons) resolve cleanly from the APK's `res/drawable-*` resources instead of looking for missing `drawable-*` files beside `file://` OTA bundles.
+
 ## [1.2.3] - 2026-12-12
 
 ### New Features

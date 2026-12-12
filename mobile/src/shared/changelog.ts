@@ -15,10 +15,33 @@ export type ChangelogEntry = {
   categories: ChangelogCategories;
 };
 
-export const SYNCED_VERSION = '1.2.3';
-export const SYNCED_BUILD_NUMBER = 10203;
+export const SYNCED_VERSION = '1.2.4';
+export const SYNCED_BUILD_NUMBER = 10300;
 
 export const CHANGELOG_ENTRIES: ReadonlyArray<ChangelogEntry> = [
+  {
+    version: '1.2.4',
+    date: '2026-12-12',
+    releaseType: 'beta',
+    highlights: [
+      '**Dashboard Update Banner & Foreground Auto-Check**: Avora now checks GitHub automatically on startup and whenever returning to the app after idle time, displaying a prominent **New Update Available** card on `DashboardScreen` (`available`, `downloading`, or `ready`) that opens **Settings → App Updates** in one tap.',
+      "**Android OTA Bundled Image Compatibility**: Added startup `configureOtaAndroidAssets` registration in `App.tsx` (with clean `.web.ts` counterpart) so Android OTA bundles running from `file://` storage resolve all static images natively from the installed APK's drawable resources without extra asset bundle downloads.",
+      "**Fixed Blank Images After Android OTA Updates**: Added `configureOtaAndroidAssets` (`Image.resolveAssetSource.addCustomSourceTransformer`) so static bundled images (`logo.png`, status icons, and navigation icons) resolve cleanly from the APK's `res/drawable-*` resources instead of looking for missing `drawable-*` files beside `file://` OTA bundles.",
+    ],
+    categories: {
+      newFeatures: [
+        '**Dashboard Update Banner & Foreground Auto-Check**: Avora now checks GitHub automatically on startup and whenever returning to the app after idle time, displaying a prominent **New Update Available** card on `DashboardScreen` (`available`, `downloading`, or `ready`) that opens **Settings → App Updates** in one tap.',
+      ],
+      improvements: [
+        "**Android OTA Bundled Image Compatibility**: Added startup `configureOtaAndroidAssets` registration in `App.tsx` (with clean `.web.ts` counterpart) so Android OTA bundles running from `file://` storage resolve all static images natively from the installed APK's drawable resources without extra asset bundle downloads.",
+      ],
+      bugFixes: [
+        "**Fixed Blank Images After Android OTA Updates**: Added `configureOtaAndroidAssets` (`Image.resolveAssetSource.addCustomSourceTransformer`) so static bundled images (`logo.png`, status icons, and navigation icons) resolve cleanly from the APK's `res/drawable-*` resources instead of looking for missing `drawable-*` files beside `file://` OTA bundles.",
+      ],
+      security: [],
+      performance: [],
+    },
+  },
   {
     version: '1.2.3',
     date: '2026-12-12',

@@ -55,6 +55,7 @@ type DashboardScreenProps = {
   onOpenNotes: () => void;
   onOpenGoals: () => void;
   onOpenGlobalSearch: () => void;
+  onOpenUpdates: () => void;
 };
 
 const TIMEFRAMES: ReadonlyArray<{ id: TimeframeView; label: string }> = [
@@ -76,6 +77,7 @@ export function DashboardScreen({
   onOpenNotes,
   onOpenGoals,
   onOpenGlobalSearch,
+  onOpenUpdates,
 }: DashboardScreenProps): React.JSX.Element {
   const { colors, radius, spacing, typography } = useTheme();
   const {
@@ -1061,6 +1063,63 @@ export function DashboardScreen({
         </View>
       </View>
 
+      {/* App Update Available Banner */}
+      {otaState.availableManifest &&
+      (otaState.status === 'available' ||
+        otaState.status === 'downloading' ||
+        otaState.status === 'ready') ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open App Updates for version ${otaState.availableManifest.otaVersion}`}
+          onPress={onOpenUpdates}
+          style={[
+            styles.updateBanner,
+            {
+              backgroundColor: colors.surfaceElevated,
+              borderColor: colors.primary,
+              borderRadius: radius.lg,
+              padding: spacing.sm + 4,
+              marginBottom: spacing.sm + 4,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.updateIconWrap,
+              {
+                backgroundColor: colors.primarySoft,
+                borderRadius: radius.md,
+              },
+            ]}
+          >
+            <AppIcon name="cloud-download" size={18} color={colors.primary} />
+          </View>
+          <View style={{ flex: 1, marginLeft: spacing.sm + 2 }}>
+            <View style={styles.updateTitleRow}>
+              <Text style={[typography.label, { color: colors.text }]}>
+                {otaState.status === 'ready'
+                  ? 'Update Ready to Apply'
+                  : otaState.status === 'downloading'
+                  ? `Downloading v${otaState.availableManifest.otaVersion}`
+                  : `New Update Available · v${otaState.availableManifest.otaVersion}`}
+              </Text>
+            </View>
+            <Text style={[typography.caption, { color: colors.textMuted }]}>
+              {otaState.status === 'ready'
+                ? 'Tap to open App Updates and restart Avora.'
+                : otaState.status === 'downloading'
+                ? `${Math.round(
+                    otaState.downloadProgress * 100,
+                  )}% downloaded — tap to view progress.`
+                : otaState.availableManifest.updateKind === 'apk'
+                ? 'Tap to open App Updates and download the new APK.'
+                : 'Tap to review changelog and install inside App Updates.'}
+            </Text>
+          </View>
+          <AppIcon name="chevron-right" size={16} color={colors.primary} />
+        </Pressable>
+      ) : null}
+
       {/* Alert Pill */}
       {alerts.length > 0 ? (
         <Pressable
@@ -1144,6 +1203,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
+  },
+  updateBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1.25,
+  },
+  updateIconWrap: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  updateTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   overviewRow: {
     flexDirection: 'row',

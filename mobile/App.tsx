@@ -9,6 +9,9 @@ import { AppNavigator } from './src/navigation/AppNavigator';
 import { AppLockScreen } from './src/screens/AppLockScreen';
 import { isDeviceAuthInProgress } from './src/services/security.service';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
+import { configureOtaAndroidAssets } from './src/utils/configureOtaAssets';
+
+configureOtaAndroidAssets();
 
 function AppRoot(): React.JSX.Element {
   const { isDark } = useTheme();
