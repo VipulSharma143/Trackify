@@ -17,17 +17,13 @@ Semantic Versioning `MAJOR.MINOR.PATCH` with tags `vMAJOR.MINOR.PATCH`:
 4. **Release** (`.github/workflows/release.yml`):
    - resolves version & release notes via `scripts/release.sh`,
    - inserts generated entry only if `CHANGELOG.md` does not already contain `## [$VERSION]`, prunes older entries when >2 exist (`scripts/prune-changelog.mjs`), and syncs `version`/`buildCode` across `package.json`, `mobile/package.json`, `mobile/package-lock.json`, `mobile/android/app/build.gradle`, `mobile/ios/MyApp.xcodeproj/project.pbxproj`, `backend/backend.csproj`, and `mobile/src/shared/changelog.ts` via `scripts/sync-version.mjs`,
-   - builds the signed Android release APK (`release-out/avora-$TAG.apk`),
-   - creates git tag `$TAG` and publishes the GitHub Release with `avora-$TAG.apk`, `CHANGELOG-$TAG.md`, and full release notes,
+   - builds the release Android APK (`release-out/avora-$TAG.apk`, signed with GitHub Actions `ANDROID_KEYSTORE_*` secrets when configured, or `debug.keystore` fallback) and generates `ota-manifest.json` + `index.android.bundle` via `scripts/publish-ota.mjs`,
+   - creates git tag `$TAG` and publishes the GitHub Release with `avora-$TAG.apk`, `ota-manifest.json`, `index.android.bundle`, `CHANGELOG-$TAG.md`, and full release notes,
    - opens a sync PR (`docs/changelog-$TAG`) back into `master`.
 5. Merge the changelog sync PR into `master`.
 
-## Publishing Compatible In-App OTA Updates
-To push compatible JS/UI updates directly to users running the matching native APK version:
-```bash
-node scripts/publish-ota.mjs --ota-version 1.2.2
-```
-Commit and push `ota-releases/` (`manifest.json` + `bundles/1.2.2/index.android.bundle`) to `main`. See [OTA_UPDATE_GUIDE.md](OTA_UPDATE_GUIDE.md).
+## In-App Updates (OTA + GitHub Release Fallback)
+Every GitHub Release automatically uploads `ota-manifest.json` and `index.android.bundle`, so **Settings → App Updates** automatically detects and installs compatible JS updates for users without requiring manual APK downloads. If native Android code changes (`OTA_RUNTIME_VERSION` is bumped in `mobile/android/app/build.gradle`), the app automatically prompts **Download App Update (APK)** pointing to the GitHub Release asset. See [OTA_UPDATE_GUIDE.md](OTA_UPDATE_GUIDE.md).
 
 ## Safety Guarantees & Rollback
 - Tags are created only from `main`, never duplicated, and skipped on failed builds.

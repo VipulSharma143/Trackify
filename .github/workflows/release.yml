@@ -35,10 +35,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-        if: ${{ steps.version.outputs.release == 'true' }}
-        with:
-          gradle-home-cache-cleanup: true
       - name: Compute next version and notes
         id: version
         env:
@@ -58,13 +54,27 @@ jobs:
           node scripts/prune-changelog.mjs --remove 2 --keep-min 2
           node scripts/sync-version.mjs "$VERSION" --backfill-tags
           cp CHANGELOG.md "release-out/CHANGELOG-$TAG.md"
-      - name: Build release Android APK with synced version and changelog
+      - uses: gradle/actions/setup-gradle@v4
+        if: ${{ steps.version.outputs.release == 'true' }}
+        with:
+          gradle-home-cache-cleanup: true
+      - name: Build release Android APK and OTA bundle with synced version and changelog
         if: ${{ steps.version.outputs.release == 'true' }}
         env:
           TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           npm ci --prefix mobile
           bash scripts/build-android-release.sh "release-out/avora-$TAG.apk"
+          node scripts/publish-ota.mjs \
+            --ota-version "$VERSION" \
+            --base-url "${{ github.server_url }}/${{ github.repository }}/releases/download/$TAG" \
+            --apk-url "${{ github.server_url }}/${{ github.repository }}/releases/download/$TAG/avora-$TAG.apk" \
+            --flat-assets
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ steps.version.outputs.release == 'true' }}
         with:
@@ -73,6 +83,8 @@ jobs:
             release-out/avora-${{ steps.version.outputs.tag }}.apk
             release-out/CHANGELOG-${{ steps.version.outputs.tag }}.md
             release-out/release-notes.md
+            ota-releases/ota-manifest.json
+            ota-releases/bundles/${{ steps.version.outputs.version }}/index.android.bundle
           if-no-files-found: error
           retention-days: 90
       - name: Create tag and GitHub Release
@@ -80,6 +92,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "Release $TAG already exists; skipping."
@@ -87,6 +100,8 @@ jobs:
             gh release create "$TAG" \
               "release-out/avora-$TAG.apk" \
               "release-out/CHANGELOG-$TAG.md" \
+              "ota-releases/ota-manifest.json" \
+              "ota-releases/bundles/$VERSION/index.android.bundle" \
               --target "$GITHUB_SHA" \
               --title "$TAG" \
               --notes-file release-out/release-notes.md

@@ -112,16 +112,20 @@ export type OtaCategorizedNotes = {
 };
 
 export type OtaManifest = {
+  updateKind: 'ota' | 'apk';
   otaVersion: string;
   nativeAppVersion: string;
+  nativeRuntimeVersion: string;
   releasedAtUtc: string;
   bundleUrl: string;
+  apkUrl?: string;
   sha256: string;
   releaseNotes: OtaCategorizedNotes;
 };
 
 export type OtaState = {
   currentVersion: string;
+  nativeRuntimeVersion: string;
   installedOtaVersion: string | null;
   lastCheckedAtUtc: string | null;
   status: OtaUpdateStatus;

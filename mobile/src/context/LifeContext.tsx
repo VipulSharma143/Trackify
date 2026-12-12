@@ -8,6 +8,7 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
+import { DEFAULT_NATIVE_RUNTIME_VERSION } from '../constants/otaConfig';
 import { isActiveRecord } from '../services/financeCalculations';
 import { addDaysToKey, toDateKey } from '../services/lifeCalculations';
 import {
@@ -165,6 +166,7 @@ export function LifeProvider({ children }: PropsWithChildren) {
 
   const [otaState, setOtaState] = useState<OtaState>({
     currentVersion: APP_VERSION,
+    nativeRuntimeVersion: DEFAULT_NATIVE_RUNTIME_VERSION,
     installedOtaVersion: null,
     lastCheckedAtUtc: null,
     status: 'idle',
@@ -200,6 +202,8 @@ export function LifeProvider({ children }: PropsWithChildren) {
       setOtaState(prev => ({
         ...prev,
         currentVersion: nativeStatus.nativeAppVersion || APP_VERSION,
+        nativeRuntimeVersion:
+          nativeStatus.nativeRuntimeVersion || DEFAULT_NATIVE_RUNTIME_VERSION,
         installedOtaVersion: nativeStatus.otaVersion || null,
         errorMessage: null,
       }));
@@ -222,6 +226,7 @@ export function LifeProvider({ children }: PropsWithChildren) {
       try {
         const res = await checkForOtaUpdate({
           nativeAppVersion: otaState.currentVersion || APP_VERSION,
+          nativeRuntimeVersion: otaState.nativeRuntimeVersion,
           installedOtaVersion: otaState.installedOtaVersion,
         });
         setOtaState(prev => ({
@@ -229,13 +234,7 @@ export function LifeProvider({ children }: PropsWithChildren) {
           lastCheckedAtUtc: new Date().toISOString(),
           availableManifest: res.manifest,
           status: res.isUpdateAvailable ? 'available' : 'up_to_date',
-          errorMessage:
-            !res.isUpdateAvailable &&
-            res.manifest &&
-            res.manifest.nativeAppVersion !==
-              (otaState.currentVersion || APP_VERSION)
-              ? res.message
-              : null,
+          errorMessage: null,
         }));
       } catch (err) {
         const msg =
@@ -252,7 +251,11 @@ export function LifeProvider({ children }: PropsWithChildren) {
         checkingRef.current = false;
       }
     },
-    [otaState.currentVersion, otaState.installedOtaVersion],
+    [
+      otaState.currentVersion,
+      otaState.installedOtaVersion,
+      otaState.nativeRuntimeVersion,
+    ],
   );
 
   useEffect(() => {
@@ -264,6 +267,16 @@ export function LifeProvider({ children }: PropsWithChildren) {
   const downloadOtaUpdate = useCallback(async () => {
     const manifest = otaState.availableManifest;
     if (!manifest) return;
+    if (manifest.updateKind === 'apk') {
+      try {
+        await downloadAndStageOtaUpdate({ manifest });
+      } catch (err) {
+        const msg =
+          err instanceof Error ? err.message : 'Unable to open APK download.';
+        setOtaState(prev => ({ ...prev, status: 'error', errorMessage: msg }));
+      }
+      return;
+    }
     if (
       otaState.status === 'downloading' ||
       (otaState.installedOtaVersion === manifest.otaVersion &&

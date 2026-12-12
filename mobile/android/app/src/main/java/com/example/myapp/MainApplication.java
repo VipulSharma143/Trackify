@@ -23,7 +23,10 @@ public class MainApplication extends Application implements ReactApplication {
 
       String otaBundlePath =
           TrackifyOtaStore.resolveActiveBundlePath(
-              getApplicationContext(), BuildConfig.VERSION_NAME);
+              getApplicationContext(),
+              BuildConfig.VERSION_NAME,
+              BuildConfig.OTA_RUNTIME_VERSION,
+              BuildConfig.VERSION_CODE);
 
       // Kotlin default arguments are not available from Java, so every argument is passed.
       reactHost =

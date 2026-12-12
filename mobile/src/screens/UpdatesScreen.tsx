@@ -34,7 +34,10 @@ export function UpdatesScreen({ navigation }: Props): React.JSX.Element {
       case 'available':
         return {
           title: `Version ${manifest?.otaVersion ?? ''} is available`,
-          subtitle: 'A new update is ready to download and install.',
+          subtitle:
+            manifest?.updateKind === 'apk'
+              ? 'Tap below to download the new Avora APK installer.'
+              : 'A new update is ready to download and install automatically.',
           color: colors.primary,
           icon: 'cloud-download' as const,
         };
@@ -161,7 +164,11 @@ export function UpdatesScreen({ navigation }: Props): React.JSX.Element {
         <View style={styles.btnStack}>
           {otaState.status === 'available' ? (
             <AppButton
-              title="Download & Install Update"
+              title={
+                manifest?.updateKind === 'apk'
+                  ? 'Download App Update (APK)'
+                  : 'Download & Install Update'
+              }
               icon="cloud-download"
               fullWidth
               onPress={downloadOtaUpdate}

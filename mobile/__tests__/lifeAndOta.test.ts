@@ -1,6 +1,8 @@
 import {
   GITHUB_OTA_MANIFEST_URL,
+  GITHUB_REPO_MANIFEST_URL,
   isManifestApplicable,
+  parseReleaseMarkdownNotes,
   validateOtaManifest,
 } from '../src/constants/otaConfig';
 import {
@@ -274,35 +276,61 @@ test('database transaction rolls back on write error and Trash restores/purges s
 });
 
 test('OTA manifest compatibility and SHA-256 PIN verification behave deterministically', async () => {
-  expect(GITHUB_OTA_MANIFEST_URL).toContain('ota-releases/manifest.json');
+  expect(GITHUB_OTA_MANIFEST_URL).toContain(
+    'releases/latest/download/ota-manifest.json',
+  );
+  expect(GITHUB_REPO_MANIFEST_URL).toContain('ota-releases/manifest.json');
 
   const manifest = validateOtaManifest({
-    otaVersion: '1.1.2',
-    nativeAppVersion: '1.1.1',
+    otaVersion: '1.2.2',
+    nativeAppVersion: '1.2.2',
+    nativeRuntimeVersion: '1',
+    updateKind: 'ota',
     releasedAtUtc: NOW_ISO,
     bundleUrl:
-      'https://raw.githubusercontent.com/VipulSharma143/Trackify/main/ota-releases/bundles/1.1.2/index.android.bundle',
+      'https://github.com/VipulSharma143/Trackify/releases/download/v1.2.2/index.android.bundle',
+    apkUrl:
+      'https://github.com/VipulSharma143/Trackify/releases/download/v1.2.2/avora-v1.2.2.apk',
     sha256: 'abc123',
     releaseNotes: { newFeatures: ['Added Life Workspace'] },
   });
   expect(manifest).not.toBeNull();
   if (manifest) {
+    // Compatible 1.2.1 APK with matching runtime version "1" can apply 1.2.2 OTA directly.
     expect(
       isManifestApplicable({
         manifest,
-        nativeAppVersion: '1.1.1',
+        nativeAppVersion: '1.2.1',
+        nativeRuntimeVersion: '1',
         installedOtaVersion: null,
       }).applicable,
     ).toBe(true);
 
-    expect(
-      isManifestApplicable({
-        manifest,
-        nativeAppVersion: '1.0.0',
-        installedOtaVersion: null,
-      }).applicable,
-    ).toBe(false);
+    // Mismatched native runtime rejects direct JS OTA bundle application.
+    const incompatible = isManifestApplicable({
+      manifest: { ...manifest, nativeRuntimeVersion: '2' },
+      nativeAppVersion: '1.2.1',
+      nativeRuntimeVersion: '1',
+      installedOtaVersion: null,
+    });
+    expect(incompatible.applicable).toBe(false);
+    expect(incompatible.reason).toContain('newer APK release');
+
+    // Same or older version reports up to date.
+    const alreadyCurrent = isManifestApplicable({
+      manifest: { ...manifest, otaVersion: '1.2.1' },
+      nativeAppVersion: '1.2.1',
+      nativeRuntimeVersion: '1',
+      installedOtaVersion: null,
+    });
+    expect(alreadyCurrent.applicable).toBe(false);
   }
+
+  const parsedNotes = parseReleaseMarkdownNotes(
+    '### Added\n- Fast GitHub OTA bundles\n### Bug Fixes\n- Fixed update detection',
+  );
+  expect(parsedNotes.newFeatures).toEqual(['Fast GitHub OTA bundles']);
+  expect(parsedNotes.bugFixes).toEqual(['Fixed update detection']);
 
   const secret = await createPinHash('2580');
   expect(await verifyPinHash('2580', secret.salt, secret.hash)).toBe(true);

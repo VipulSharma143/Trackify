@@ -64,6 +64,11 @@ jobs:
           npm ci --prefix mobile
           npm run build:web --prefix mobile
       - name: Build Android APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: bash scripts/build-android-release.sh publish/apk/avora-release.apk
       - name: Publish API
         run: dotnet publish backend --configuration Release --output publish/api

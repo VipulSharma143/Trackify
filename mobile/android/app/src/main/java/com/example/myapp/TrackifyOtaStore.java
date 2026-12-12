@@ -68,19 +68,33 @@ public final class TrackifyOtaStore {
   }
 
   /**
-   * Resolves an active, version-compatible OTA bundle path for MainApplication.
+   * Resolves an active, binary-compatible OTA bundle path for MainApplication.
+   * Ignores OTA bundles staged for an older APK buildCode or incompatible native runtime.
    * Automatically rolls back if the previous OTA boot did not confirm healthy startup.
    */
-  public static String resolveActiveBundlePath(Context context, String nativeAppVersion) {
+  public static String resolveActiveBundlePath(
+      Context context,
+      String nativeAppVersion,
+      String runtimeVersion,
+      int nativeBuildCode) {
     File current = getCurrentBundle(context);
     if (!current.exists()) {
       return null;
     }
 
     JSONObject meta = readMetadata(context);
+    int stagedForBuild = meta.optInt("apkVersionCode", 0);
+    if (stagedForBuild > 0 && nativeBuildCode > stagedForBuild) {
+      // A newer native APK was installed; do not override it with an older OTA bundle.
+      return null;
+    }
+
+    String targetRuntime = meta.optString("nativeRuntimeVersion", "");
     String targetNative = meta.optString("nativeAppVersion", "");
-    if (!targetNative.equals(nativeAppVersion)) {
-      // Native APK was upgraded; ignore older OTA bundle built for a different native version.
+    boolean runtimeCompatible = !targetRuntime.isEmpty()
+        ? targetRuntime.equals(runtimeVersion)
+        : targetNative.equals(nativeAppVersion);
+    if (!runtimeCompatible) {
       return null;
     }
 

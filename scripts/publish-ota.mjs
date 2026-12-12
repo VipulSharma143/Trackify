@@ -24,16 +24,32 @@ const GITHUB_RAW_BASE_URL =
 function parseArgs(argv) {
   const opts = {
     otaVersion: null,
+    runtimeVersion: null,
+    apkUrl: null,
     baseUrl: GITHUB_RAW_BASE_URL,
     skipBundle: false,
+    flatAssets: false,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--ota-version' && argv[i + 1]) opts.otaVersion = argv[++i];
+    else if (a === '--runtime-version' && argv[i + 1]) opts.runtimeVersion = argv[++i];
+    else if (a === '--apk-url' && argv[i + 1]) opts.apkUrl = argv[++i];
     else if (a === '--base-url' && argv[i + 1]) opts.baseUrl = argv[++i];
     else if (a === '--skip-bundle') opts.skipBundle = true;
+    else if (a === '--flat-assets') opts.flatAssets = true;
   }
   return opts;
+}
+
+function readNativeRuntimeVersion() {
+  const gradlePath = path.join(MOBILE_DIR, 'android', 'app', 'build.gradle');
+  if (!fs.existsSync(gradlePath)) {
+    return '1';
+  }
+  const gradle = fs.readFileSync(gradlePath, 'utf8');
+  const match = /OTA_RUNTIME_VERSION\s*,\s*"\\?"([^"\\]+)\\?""/.exec(gradle);
+  return match ? match[1] : '1';
 }
 
 function readLatestChangelogNotes() {
@@ -119,17 +135,25 @@ function main() {
   const sha256 = crypto.createHash('sha256').update(bundleBuffer).digest('hex');
 
   const baseUrl = opts.baseUrl.replace(/\/+$/, '');
+  const nativeRuntimeVersion = opts.runtimeVersion || readNativeRuntimeVersion();
+  const bundleUrl = opts.flatAssets
+    ? `${baseUrl}/index.android.bundle`
+    : `${baseUrl}/bundles/${otaVersion}/index.android.bundle`;
 
   const manifest = {
     otaVersion,
     nativeAppVersion,
+    nativeRuntimeVersion,
+    updateKind: 'ota',
     releasedAtUtc: new Date().toISOString(),
-    bundleUrl: `${baseUrl}/bundles/${otaVersion}/index.android.bundle`,
+    bundleUrl,
+    ...(opts.apkUrl ? { apkUrl: opts.apkUrl } : {}),
     sha256,
     releaseNotes: readLatestChangelogNotes(),
   };
 
-  const manifestPath = path.join(releaseRoot, 'manifest.json');
+  const manifestFilename = opts.flatAssets ? 'ota-manifest.json' : 'manifest.json';
+  const manifestPath = path.join(releaseRoot, manifestFilename);
   fs.writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   console.log(`Published GitHub OTA manifest: ${manifestPath}`);
   console.log(`Bundle SHA-256: ${sha256}`);

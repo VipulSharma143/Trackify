@@ -47,8 +47,20 @@ Settings > Code security: enable Dependabot alerts and security updates, secret 
 | Variable `PRODUCTION_HEALTH_URL` | Actions variables | Post-deploy health check |
 | Hosting credentials (names depend on the hosting) | `production` environment secrets | Deployment |
 | Secret `RELEASE_PR_TOKEN` (optional) | Actions secrets | Lets the changelog PR trigger CI |
+| Secret `ANDROID_KEYSTORE_BASE64` (recommended) | Actions secrets | Base64-encoded release `.keystore` for consistent Android APK signing (falls back to `debug.keystore` when unset) |
+| Secret `ANDROID_KEYSTORE_PASSWORD` | Actions secrets | Keystore store password when `ANDROID_KEYSTORE_BASE64` is set |
+| Secret `ANDROID_KEY_ALIAS` | Actions secrets | Key alias inside `release.keystore` when `ANDROID_KEYSTORE_BASE64` is set |
+| Secret `ANDROID_KEY_PASSWORD` | Actions secrets | Key password for `ANDROID_KEY_ALIAS` when `ANDROID_KEYSTORE_BASE64` is set |
 
 No other secrets are needed. CI uses a throwaway MongoDB service container with no authentication.
+
+### Generating and uploading the Android release signing key
+1. Generate a private keystore locally (keep this file backed up securely offline — never commit it to git):
+   `keytool -genkeypair -v -storetype PKCS12 -keystore avora-release.keystore -alias avora-release -keyalg RSA -keysize 2048 -validity 10000`
+2. Base64-encode it without line breaks:
+   - PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("avora-release.keystore")) | Set-Clipboard`
+   - macOS / Linux: `base64 -w 0 avora-release.keystore` (or `base64 -i avora-release.keystore | tr -d '\n'`)
+3. Add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`avora-release`), and `ANDROID_KEY_PASSWORD` under **Settings → Secrets and variables → Actions**.
 
 ## 6. Verification checklist (to be executed by the owner with a second test account)
 Status: **NOT DONE**. These cannot be tested from the repository alone.

@@ -21,8 +21,8 @@ import java.util.concurrent.Executors;
 import org.json.JSONObject;
 
 /**
- * Native Android OTA bundle downloader, SHA-256 verifier, rollback manager, and app restarter.
- * Compatible only with JS/asset updates matching BuildConfig.VERSION_NAME.
+ * Native Android OTA bundle downloader (supporting GitHub HTTPS redirects),
+ * SHA-256 verifier, binary runtime compatibility guard, rollback manager, and app restarter.
  */
 public class TrackifyOtaModule extends ReactContextBaseJavaModule {
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -63,13 +63,18 @@ public class TrackifyOtaModule extends ReactContextBaseJavaModule {
       File current = TrackifyOtaStore.getCurrentBundle(getReactApplicationContext());
       File previous = TrackifyOtaStore.getPreviousBundle(getReactApplicationContext());
 
+      int stagedForBuild = meta.optInt("apkVersionCode", 0);
+      boolean activeForThisApk =
+          current.exists() && (stagedForBuild == 0 || stagedForBuild >= BuildConfig.VERSION_CODE);
+
       WritableMap map = Arguments.createMap();
       map.putString("nativeAppVersion", BuildConfig.VERSION_NAME);
+      map.putString("nativeRuntimeVersion", BuildConfig.OTA_RUNTIME_VERSION);
       map.putInt("nativeBuildNumber", BuildConfig.VERSION_CODE);
-      map.putBoolean("hasOtaBundle", current.exists());
-      map.putBoolean("canRollback", previous.exists() || current.exists());
-      map.putString("otaVersion", meta.optString("otaVersion", ""));
-      map.putString("channel", meta.optString("channel", "production"));
+      map.putBoolean("hasOtaBundle", activeForThisApk);
+      map.putBoolean("canRollback", previous.exists() || activeForThisApk);
+      map.putString("otaVersion", activeForThisApk ? meta.optString("otaVersion", "") : "");
+      map.putString("channel", meta.optString("channel", "release"));
       map.putString("installedAtUtc", meta.optString("installedAtUtc", ""));
       map.putString("lastError", meta.optString("lastError", ""));
       promise.resolve(map);
@@ -93,21 +98,54 @@ public class TrackifyOtaModule extends ReactContextBaseJavaModule {
     }
   }
 
+  private static HttpURLConnection openFollowingRedirects(String initialUrl) throws Exception {
+    String currentUrl = initialUrl;
+    for (int hop = 0; hop < 6; hop++) {
+      URL url = new URL(currentUrl);
+      HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+      conn.setConnectTimeout(15000);
+      conn.setReadTimeout(30000);
+      conn.setInstanceFollowRedirects(false);
+      conn.setRequestMethod("GET");
+      conn.setRequestProperty("User-Agent", "Avora-Android-OTA");
+      int code = conn.getResponseCode();
+      if (code == HttpURLConnection.HTTP_MOVED_PERM
+          || code == HttpURLConnection.HTTP_MOVED_TEMP
+          || code == HttpURLConnection.HTTP_SEE_OTHER
+          || code == 307
+          || code == 308) {
+        String location = conn.getHeaderField("Location");
+        conn.disconnect();
+        if (location == null || location.trim().isEmpty()) {
+          throw new IllegalStateException("Redirect without Location header");
+        }
+        currentUrl = new URL(url, location).toString();
+        continue;
+      }
+      return conn;
+    }
+    throw new IllegalStateException("Too many HTTP redirects while downloading update");
+  }
+
   @ReactMethod
   public void downloadAndStageBundle(
       String bundleUrl,
       String otaVersion,
-      String nativeAppVersion,
+      String nativeRuntimeVersion,
       String channel,
       String expectedSha256,
       Promise promise) {
     executor.execute(() -> {
       HttpURLConnection conn = null;
       try {
-        if (!BuildConfig.VERSION_NAME.equals(nativeAppVersion)) {
+        String effectiveRuntime =
+            (nativeRuntimeVersion == null || nativeRuntimeVersion.trim().isEmpty())
+                ? "1"
+                : nativeRuntimeVersion.trim();
+        if (!BuildConfig.OTA_RUNTIME_VERSION.equals(effectiveRuntime)) {
           promise.reject(
               "OTA_INCOMPATIBLE",
-              "Update targets native v" + nativeAppVersion + " but installed APK is v" + BuildConfig.VERSION_NAME);
+              "This update requires installing the newer Avora APK release.");
           return;
         }
 
@@ -118,11 +156,7 @@ public class TrackifyOtaModule extends ReactContextBaseJavaModule {
           stagingDir.mkdirs();
         }
 
-        URL url = new URL(bundleUrl);
-        conn = (HttpURLConnection) url.openConnection();
-        conn.setConnectTimeout(15000);
-        conn.setReadTimeout(30000);
-        conn.setRequestMethod("GET");
+        conn = openFollowingRedirects(bundleUrl);
         int code = conn.getResponseCode();
         if (code < 200 || code >= 300) {
           promise.reject("OTA_HTTP_ERROR", "Update server returned HTTP " + code);
@@ -151,7 +185,7 @@ public class TrackifyOtaModule extends ReactContextBaseJavaModule {
         if (downloaded == 0) {
           //noinspection ResultOfMethodCallIgnored
           staging.delete();
-          promise.reject("OTA_EMPTY_BUNDLE", "Downloaded bundle is empty.");
+          promise.reject("OTA_EMPTY_BUNDLE", "Downloaded update is empty.");
           return;
         }
 
@@ -167,7 +201,7 @@ public class TrackifyOtaModule extends ReactContextBaseJavaModule {
             && !actualSha.equalsIgnoreCase(expectedSha256.trim())) {
           //noinspection ResultOfMethodCallIgnored
           staging.delete();
-          promise.reject("OTA_CHECKSUM_MISMATCH", "Downloaded bundle SHA-256 verification failed.");
+          promise.reject("OTA_CHECKSUM_MISMATCH", "Downloaded update integrity verification failed.");
           return;
         }
 
@@ -194,7 +228,7 @@ public class TrackifyOtaModule extends ReactContextBaseJavaModule {
         }
 
         if (!staging.renameTo(current)) {
-          promise.reject("OTA_STAGE_ERROR", "Unable to activate downloaded OTA bundle.");
+          promise.reject("OTA_STAGE_ERROR", "Unable to prepare downloaded update.");
           return;
         }
 
@@ -204,7 +238,9 @@ public class TrackifyOtaModule extends ReactContextBaseJavaModule {
           meta.put("previousOtaVersion", prevVer);
         }
         meta.put("otaVersion", otaVersion);
-        meta.put("nativeAppVersion", nativeAppVersion);
+        meta.put("nativeAppVersion", BuildConfig.VERSION_NAME);
+        meta.put("nativeRuntimeVersion", effectiveRuntime);
+        meta.put("apkVersionCode", BuildConfig.VERSION_CODE);
         meta.put("channel", channel);
         meta.put("sha256", actualSha);
         meta.put("installedAtUtc", String.valueOf(System.currentTimeMillis()));
