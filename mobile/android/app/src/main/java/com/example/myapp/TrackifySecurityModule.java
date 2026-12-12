@@ -15,21 +15,28 @@ import java.security.MessageDigest;
 import java.util.Locale;
 
 /**
- * Local device security helper for App Lock using Android KeyguardManager & SHA-256 PIN hashing.
+ * Crash-safe local security helper for Avora App Lock using Android KeyguardManager
+ * on the main UI thread and SHA-256 PIN hashing.
  */
 public class TrackifySecurityModule extends ReactContextBaseJavaModule {
   private static final int REQUEST_CONFIRM_CREDENTIAL = 4921;
   private Promise pendingAuthPromise;
+
+  private synchronized void settlePendingAuth(boolean granted) {
+    if (pendingAuthPromise != null) {
+      Promise p = pendingAuthPromise;
+      pendingAuthPromise = null;
+      p.resolve(granted);
+    }
+  }
 
   private final ActivityEventListener activityEventListener =
       new BaseActivityEventListener() {
         @Override
         public void onActivityResult(
             Activity activity, int requestCode, int resultCode, Intent data) {
-          if (requestCode == REQUEST_CONFIRM_CREDENTIAL && pendingAuthPromise != null) {
-            Promise promise = pendingAuthPromise;
-            pendingAuthPromise = null;
-            promise.resolve(resultCode == Activity.RESULT_OK);
+          if (requestCode == REQUEST_CONFIRM_CREDENTIAL) {
+            settlePendingAuth(resultCode == Activity.RESULT_OK);
           }
         }
       };
@@ -50,7 +57,7 @@ public class TrackifySecurityModule extends ReactContextBaseJavaModule {
       KeyguardManager km =
           (KeyguardManager) getReactApplicationContext().getSystemService(Context.KEYGUARD_SERVICE);
       promise.resolve(km != null && km.isDeviceSecure());
-    } catch (Exception ex) {
+    } catch (Throwable t) {
       promise.resolve(false);
     }
   }
@@ -58,27 +65,46 @@ public class TrackifySecurityModule extends ReactContextBaseJavaModule {
   @ReactMethod
   public void authenticateWithDevice(String title, String description, Promise promise) {
     try {
-      Activity activity = getReactApplicationContext().getCurrentActivity();
-      if (activity == null) {
+      final Activity activity = getReactApplicationContext().getCurrentActivity();
+      if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
         promise.resolve(false);
         return;
       }
-      KeyguardManager km =
+      final KeyguardManager km =
           (KeyguardManager) getReactApplicationContext().getSystemService(Context.KEYGUARD_SERVICE);
       if (km == null || !km.isDeviceSecure()) {
         promise.resolve(false);
         return;
       }
-      Intent intent = km.createConfirmDeviceCredentialIntent(title, description);
+
+      @SuppressWarnings("deprecation")
+      final Intent intent = km.createConfirmDeviceCredentialIntent(title, description);
       if (intent == null) {
         promise.resolve(false);
         return;
       }
-      pendingAuthPromise = promise;
-      activity.startActivityForResult(intent, REQUEST_CONFIRM_CREDENTIAL);
-    } catch (Exception ex) {
-      pendingAuthPromise = null;
-      promise.reject("SECURITY_AUTH_ERROR", ex.getMessage(), ex);
+
+      synchronized (this) {
+        if (pendingAuthPromise != null) {
+          pendingAuthPromise.resolve(false);
+        }
+        pendingAuthPromise = promise;
+      }
+
+      activity.runOnUiThread(() -> {
+        try {
+          if (activity.isFinishing() || activity.isDestroyed()) {
+            settlePendingAuth(false);
+            return;
+          }
+          activity.startActivityForResult(intent, REQUEST_CONFIRM_CREDENTIAL);
+        } catch (Throwable t) {
+          settlePendingAuth(false);
+        }
+      });
+    } catch (Throwable t) {
+      settlePendingAuth(false);
+      promise.resolve(false);
     }
   }
 
@@ -94,8 +120,8 @@ public class TrackifySecurityModule extends ReactContextBaseJavaModule {
         sb.append(String.format(Locale.US, "%02x", b));
       }
       promise.resolve(sb.toString());
-    } catch (Exception ex) {
-      promise.reject("SECURITY_HASH_ERROR", ex.getMessage(), ex);
+    } catch (Throwable t) {
+      promise.reject("SECURITY_HASH_ERROR", t.getMessage(), t);
     }
   }
 }

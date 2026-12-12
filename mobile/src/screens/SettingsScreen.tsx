@@ -572,7 +572,7 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
                 if (
                   val &&
                   !preferences.appLockPinHash &&
-                  !deviceAuthSupported
+                  !preferences.appLockUseDeviceAuth
                 ) {
                   setPinError(null);
                   setNewPin('');
@@ -824,12 +824,13 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
           label="New PIN (4-8 digits)"
           value={newPin}
           onChangeText={t => {
-            setNewPin(t);
+            setNewPin(t.replace(/\D/g, ''));
             setPinError(null);
           }}
-          placeholder="1234"
+          placeholder="••••"
           keyboardType="numeric"
           maxLength={8}
+          secureTextEntry
           error={pinError}
         />
         <AppButton

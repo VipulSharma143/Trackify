@@ -1,6 +1,6 @@
-# Trackify Local-First Database Guide
+# Avora Local-First Database Guide
 
-Trackify runs **100% offline-first** on the device, persisting every financial and personal record cleanly across app restarts without any cloud dependency or fake dashboard data.
+Avora runs **100% offline-first** on the device, persisting every financial and personal record cleanly across app restarts without requiring any cloud dependency or fake dashboard data.
 
 ## Storage Architecture (Schema v3)
 
@@ -38,4 +38,4 @@ Implemented in `mobile/src/services/backup.service.ts` and `BackupScreen.tsx`:
 
 - **Full JSON Backup:** Exports all financial and life collections (excluding secret App Lock PIN hashes/salts).
 - **CSV Export:** RFC 4180 escaped CSV transaction export (`buildFinancialCsvExport`).
-- **Duplicate Detection & Non-Destructive Merge:** Validates JSON backups, detects collisions by record ID and content fingerprint, and offers **Skip Duplicates** or **Import Collisions as Copy** without ever silently overwriting existing user data.
+- **Duplicate Detection & Non-Destructive Merge:** Validates JSON backups (supporting both current `'Avora'` and legacy `'Trackify'` backup bundles), detects collisions by record ID and content fingerprint, and offers **Skip Duplicates** or **Keep Both Copies** without ever silently overwriting existing user data.

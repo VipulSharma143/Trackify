@@ -10,4 +10,4 @@
 | Deployment | [Deployment guide](deployment/DEPLOYMENT_GUIDE.md) · [Development builds](deployment/DEVELOPMENT_BUILD.md) · [Rollback](deployment/ROLLBACK_PROCEDURE.md) |
 | Project | [Status](PROJECT_STATUS.md) |
 
-Repository-level documents in the root: [README](../README.md) · [Contributing](../CONTRIBUTING.md) · [Development workflow](../DEVELOPMENT_WORKFLOW.md) · [Release process](../RELEASE_PROCESS.md) · [Deployment](../DEPLOYMENT.md) · [Security](../SECURITY.md) · [Code of Conduct](../CODE_OF_CONDUCT.md) · [Changelog](../CHANGELOG.md) · [Future features](../FUTURE_FEATURES.md) · [AGENTS](../AGENTS.md)
+Repository-level documents in the root: [README](../README.md) · [Build Guide](../BUILD_GUIDE.md) · [Database Guide](../DATABASE_GUIDE.md) · [OTA Update Guide](../OTA_UPDATE_GUIDE.md) · [Contributing](../CONTRIBUTING.md) · [Development workflow](../DEVELOPMENT_WORKFLOW.md) · [Release process](../RELEASE_PROCESS.md) · [Deployment](../DEPLOYMENT.md) · [Security](../SECURITY.md) · [Code of Conduct](../CODE_OF_CONDUCT.md) · [Changelog](../CHANGELOG.md) · [Future features](../FUTURE_FEATURES.md) · [AGENTS](../AGENTS.md)

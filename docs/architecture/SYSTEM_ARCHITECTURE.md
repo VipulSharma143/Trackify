@@ -1,28 +1,24 @@
-# System Architecture
+# System Architecture (`Avora v1.2.1`)
 
-```
-React Native client (Android, iOS, browser preview)
-        |  REST + JSON (HTTPS in production)
-        v
-ASP.NET Core Web API (controllers -> services)
-        |  MongoDB.Driver (one shared MongoClient)
-        v
-MongoDB
+```text
+Avora Mobile & Web Client (Android, iOS, Browser)
+  ├── Local-First Store (Schema v3: Android atomic fsync files / Web IndexedDB + AsyncStorage)
+  ├── Automatic GitHub OTA Updater (ota-releases/manifest.json + SHA-256 + boot crash guard)
+  ├── Local App Lock (Android KeyguardManager on UI thread + salted SHA-256 PIN keypad)
+  └── REST + JSON Foundation (future cloud sync -> ASP.NET Core Web API -> MongoDB)
 ```
 
 ## Components
-- **Mobile client** (`mobile/`): React Native + TypeScript (community CLI, no Expo). Browser preview through React Native Web served by Vite. Talks to the API through one centralized `fetch` client (`src/services/api.ts`).
-- **API** (`backend/`): ASP.NET Core Web API, a modular monolith. Thin controllers call services; DTOs define the contract.
-- **Data access**: the official MongoDB .NET driver. One shared, thread-safe `IMongoClient` and `IMongoDatabase` are registered in `Extensions/DatabaseExtensions.cs`.
-- **Database**: MongoDB, the only database.
+- **Mobile & Web client (`mobile/`):** React Native `0.88.1` + TypeScript (community CLI, no Expo). Browser preview via React Native Web `0.21.4` + Vite `8.3.8`.
+- **Native Android Bridge (`mobile/android/.../com/example/myapp/`):**
+  - `TrackifyDatabaseModule`: atomic `.tmp` + `fsync` JSON table storage (`readTable`, `writeTable`, `removeTable`, `getStorageStats`).
+  - `TrackifyOtaModule` + `TrackifyOtaStore`: GitHub OTA JS bundle downloader, SHA-256 checksum verifier, staged bundle swap, and crash-safe automatic rollback wired in `MainApplication.java`.
+  - `TrackifySecurityModule`: UI-thread `KeyguardManager` credential prompt + salted SHA-256 PIN hashing.
+- **API (`backend/`):** ASP.NET Core Web API (.NET 10) modular monolith (`Program.cs`, controllers -> services, DTOs, `/api/health`, `/api/health/database`, `/api/system/info`) + MongoDB (`MongoDB.Driver`) prepared for the next-phase cloud sync.
 
-## Current state
-Only the foundation is in scope: three health/system endpoints and a sample UI. No business features exist. See README for verified status.
+## Current State (`v1.2.1`)
+- The **Avora** mobile & web client implements the full local-first personal finance, life organization (tasks, habits, calendar, notes, goals), global search, analytics, customizable dashboard, App Lock, backup/CSV/Trash, and GitHub OTA systems offline on-device.
+- Cloud authentication, group expense collaboration, and multi-device MongoDB synchronization live in the planned next phase ([FUTURE_FEATURES.md](../../FUTURE_FEATURES.md)).
 
-## Principles
-Modular monolith, DTO contracts, async I/O, no secrets in Git, explicit CORS origins.
-
-## Technology stack
-React Native (community CLI, no Expo) + TypeScript · React Native Web + Vite · ASP.NET Core Web API (C#, .NET 10) · MongoDB (MongoDB.Driver) · REST/JSON · GitHub Actions.
-
-Installed mobile versions (from `mobile/package.json`): React Native 0.88.1, React 19.3.0, TypeScript ^6.0.3, react-native-web ^0.21.4, Vite ^8.3.8, React Navigation ^7, Jest ^29.
+## Technology Stack
+React Native `0.88.1` · React `19.3.0` · TypeScript `^6.0.3` · React Native Web `^0.21.4` · Vite `^8.3.8` · React Navigation `^7` · `react-native-svg` · `@react-native-async-storage/async-storage` · ASP.NET Core (.NET 10) · MongoDB (`MongoDB.Driver`) · GitHub Actions.

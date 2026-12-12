@@ -138,10 +138,20 @@ export async function isDeviceAuthAvailable(): Promise<boolean> {
   }
 }
 
+let deviceAuthInFlight = false;
+
+export function isDeviceAuthInProgress(): boolean {
+  return deviceAuthInFlight;
+}
+
 export async function authenticateWithDeviceCredentials(): Promise<boolean> {
   if (Platform.OS !== 'android' || !nativeSecurity?.authenticateWithDevice) {
     return false;
   }
+  if (deviceAuthInFlight) {
+    return false;
+  }
+  deviceAuthInFlight = true;
   try {
     return await nativeSecurity.authenticateWithDevice(
       'Unlock Avora',
@@ -149,6 +159,10 @@ export async function authenticateWithDeviceCredentials(): Promise<boolean> {
     );
   } catch {
     return false;
+  } finally {
+    setTimeout(() => {
+      deviceAuthInFlight = false;
+    }, 350);
   }
 }
 
@@ -159,8 +173,12 @@ export async function createPinHash(
     .toString(36)
     .slice(2, 10)}`;
   if (Platform.OS === 'android' && nativeSecurity?.hashPin) {
-    const hash = await nativeSecurity.hashPin(pin, salt);
-    return { salt, hash };
+    try {
+      const hash = await nativeSecurity.hashPin(pin, salt);
+      return { salt, hash };
+    } catch {
+      // Fall back to deterministic TS SHA-256
+    }
   }
   return { salt, hash: sha256HexSync(`${salt}:${pin}`) };
 }

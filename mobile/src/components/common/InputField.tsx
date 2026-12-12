@@ -23,6 +23,7 @@ type InputFieldProps = {
   rightSlot?: React.ReactNode;
   maxLength?: number;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  secureTextEntry?: boolean;
   style?: ViewStyle;
   testID?: string;
 };
@@ -41,6 +42,7 @@ export function InputField({
   rightSlot,
   maxLength,
   autoCapitalize = 'sentences',
+  secureTextEntry = false,
   style,
   testID,
 }: InputFieldProps): React.JSX.Element {
@@ -91,6 +93,7 @@ export function InputField({
           keyboardType={keyboardType}
           maxLength={maxLength}
           autoCapitalize={autoCapitalize}
+          secureTextEntry={secureTextEntry}
           style={[
             typography.body,
             styles.input,

@@ -1,6 +1,6 @@
-# Trackify Build, Run & Verification Guide
+# Avora Build, Run & Verification Guide
 
-All commands run from the repository root (`Trackify/`) or `mobile/`.
+All commands run from the repository root or `mobile/`.
 
 ## 1. Install Dependencies
 
@@ -39,10 +39,10 @@ APK output path: `mobile/android/app/build/outputs/apk/release/app-release.apk`
 ## 4. Publish GitHub OTA Update (No APK Rebuild)
 
 ```bash
-node scripts/publish-ota.mjs --ota-version 1.1.2
+node scripts/publish-ota.mjs --ota-version 1.2.2
 ```
 
-Commit and push `ota-releases/manifest.json` and `ota-releases/bundles/1.1.2/index.android.bundle` to `main`.
+Commit and push `ota-releases/manifest.json` and `ota-releases/bundles/1.2.2/index.android.bundle` to `main`.
 
 ## 5. Quality Verification & Bundle Check
 

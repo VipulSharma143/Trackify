@@ -15,13 +15,13 @@ export type ChangelogEntry = {
   categories: ChangelogCategories;
 };
 
-export const SYNCED_VERSION = '1.1.1';
-export const SYNCED_BUILD_NUMBER = 10101;
+export const SYNCED_VERSION = '1.2.1';
+export const SYNCED_BUILD_NUMBER = 10201;
 
 export const CHANGELOG_ENTRIES: ReadonlyArray<ChangelogEntry> = [
   {
-    version: '1.1.1',
-    date: '2026-12-11',
+    version: '1.2.1',
+    date: '2026-12-12',
     releaseType: 'beta',
     highlights: [
       '**Rebranded to Avora**: Updated the application identity from Trackify to **Avora** across Android (`strings.xml`, APK launcher icons, splash background `#EADACA`), iOS (`Info.plist`, `AppIcon.appiconset`), Web (`index.html`, `favicon.png`), and in-app emblem/wordmarks (`logo.png`, `TrackifyLogo`).',
@@ -30,11 +30,14 @@ export const CHANGELOG_ENTRIES: ReadonlyArray<ChangelogEntry> = [
       '**Automatic GitHub App Updates**: Added native Android OTA bundle updates (`TrackifyOtaModule`, `TrackifyOtaStore`, `MainApplication.java`) backed by a single GitHub release manifest (`ota-releases/manifest.json`), SHA-256 verification, background progress UI (`UpdatesScreen`), automatic startup crash-guard fallback, and `scripts/publish-ota.mjs`.',
       "**Dedicated What's New Screen**: Added `WhatsNewScreen` showing clear, categorized release updates (`New Features`, `Improvements`, `Bug Fixes`, `Performance`, `Security`).",
       '**Data Backup, CSV Export & Trash Recovery**: Added `BackupScreen` with full JSON backup export, RFC 4180 financial CSV export, backup validation with duplicate detection (`skip_duplicates` vs `import_as_copy`), and Recently Deleted recovery/removal.',
+      '**Fluid Startup & App Lock UI**: Upgraded `SplashScreen` with halo aura animation, spring emblem entrance, staggered headline reveal, eased progress bar, and smooth fade transition; enhanced `AppLockScreen` with a tactile `0–9` keypad, animated PIN dots, auto-verify, and shake feedback.',
       "**Consumer-Focused Settings & Updates**: Simplified `UpdatesScreen`, `SettingsScreen`, `BackupScreen`, and `AboutScreen` for everyday users by removing developer-only channels, server configs, build numbers, diagnostics, and raw inspection clutter while keeping Appearance, Currency & Regional, Notifications, Privacy & Security, Backup, App Updates, What's New, About Avora, and Help & Support.",
       "**Local Database Engine v3**: Added native Android atomic `fsync` table store (`TrackifyDatabaseModule`), Web IndexedDB storage (`tableStorage.web.ts`), in-memory `DatabaseIndexes`, and `runInTransaction` rollback protection while preserving existing user records and legacy `'Trackify'` backups.",
       '**Settings Search, Week Start & Notification Center**: Added live settings search, Monday/Sunday first-day-of-week selection, Welcome Guide replay & feedback notes, and unified budget/task/habit/event alerts in `RemindersScreen` plus productivity charts in `AnalyticsScreen`.',
+      '**CI/CD & Release Pipeline Optimization**: Added Gradle caching (`gradle/actions/setup-gradle@v4`), NuGet caching, `60s` Gradle wrapper timeout, resilient APK release build retries (`scripts/build-android-release.sh`), explicit version preservation in `scripts/release.sh`, and full `CHANGELOG.md` sync into GitHub Release notes.',
+      '**App Lock Crash Fixes**: Resolved native thread/race crashes in `TrackifySecurityModule.authenticateWithDevice` by dispatching credential prompts on the UI thread, synchronizing `Promise` settlement, preventing OS lock prompts from re-locking on background, and deferring lock triggers until cold start or real background transitions.',
       '**Android OTA Java Compilation**: Caught unreported `JSONException` calls inside `TrackifyOtaStore.resolveActiveBundlePath` during emergency rollback metadata updates so `:app:compileDebugJavaWithJavac` compiles cleanly.',
-      '**App Lock & Privacy Safeguards**: Added `TrackifySecurityModule` (Android device credential authentication + salted SHA-256 PIN verification), blocking `AppLockScreen` overlay, and sanitized JSON backups that strip secret PIN hashes and salts.',
+      '**App Lock & Privacy Safeguards**: Added `TrackifySecurityModule` (Android device credential authentication + salted SHA-256 PIN verification), blocking `AppLockScreen` overlay, `secureTextEntry` PIN setup input, and sanitized JSON backups that strip secret PIN hashes and salts.',
       '**Render & Error Resilience**: Added `ErrorBoundary`, `SkeletonBlock` / `DashboardSkeleton`, `ToastProvider`, lightweight haptic feedback utilities, and memoized selectors.',
     ],
     categories: {
@@ -47,15 +50,18 @@ export const CHANGELOG_ENTRIES: ReadonlyArray<ChangelogEntry> = [
         '**Data Backup, CSV Export & Trash Recovery**: Added `BackupScreen` with full JSON backup export, RFC 4180 financial CSV export, backup validation with duplicate detection (`skip_duplicates` vs `import_as_copy`), and Recently Deleted recovery/removal.',
       ],
       improvements: [
+        '**Fluid Startup & App Lock UI**: Upgraded `SplashScreen` with halo aura animation, spring emblem entrance, staggered headline reveal, eased progress bar, and smooth fade transition; enhanced `AppLockScreen` with a tactile `0–9` keypad, animated PIN dots, auto-verify, and shake feedback.',
         "**Consumer-Focused Settings & Updates**: Simplified `UpdatesScreen`, `SettingsScreen`, `BackupScreen`, and `AboutScreen` for everyday users by removing developer-only channels, server configs, build numbers, diagnostics, and raw inspection clutter while keeping Appearance, Currency & Regional, Notifications, Privacy & Security, Backup, App Updates, What's New, About Avora, and Help & Support.",
         "**Local Database Engine v3**: Added native Android atomic `fsync` table store (`TrackifyDatabaseModule`), Web IndexedDB storage (`tableStorage.web.ts`), in-memory `DatabaseIndexes`, and `runInTransaction` rollback protection while preserving existing user records and legacy `'Trackify'` backups.",
         '**Settings Search, Week Start & Notification Center**: Added live settings search, Monday/Sunday first-day-of-week selection, Welcome Guide replay & feedback notes, and unified budget/task/habit/event alerts in `RemindersScreen` plus productivity charts in `AnalyticsScreen`.',
+        '**CI/CD & Release Pipeline Optimization**: Added Gradle caching (`gradle/actions/setup-gradle@v4`), NuGet caching, `60s` Gradle wrapper timeout, resilient APK release build retries (`scripts/build-android-release.sh`), explicit version preservation in `scripts/release.sh`, and full `CHANGELOG.md` sync into GitHub Release notes.',
       ],
       bugFixes: [
+        '**App Lock Crash Fixes**: Resolved native thread/race crashes in `TrackifySecurityModule.authenticateWithDevice` by dispatching credential prompts on the UI thread, synchronizing `Promise` settlement, preventing OS lock prompts from re-locking on background, and deferring lock triggers until cold start or real background transitions.',
         '**Android OTA Java Compilation**: Caught unreported `JSONException` calls inside `TrackifyOtaStore.resolveActiveBundlePath` during emergency rollback metadata updates so `:app:compileDebugJavaWithJavac` compiles cleanly.',
       ],
       security: [
-        '**App Lock & Privacy Safeguards**: Added `TrackifySecurityModule` (Android device credential authentication + salted SHA-256 PIN verification), blocking `AppLockScreen` overlay, and sanitized JSON backups that strip secret PIN hashes and salts.',
+        '**App Lock & Privacy Safeguards**: Added `TrackifySecurityModule` (Android device credential authentication + salted SHA-256 PIN verification), blocking `AppLockScreen` overlay, `secureTextEntry` PIN setup input, and sanitized JSON backups that strip secret PIN hashes and salts.',
       ],
       performance: [
         '**Render & Error Resilience**: Added `ErrorBoundary`, `SkeletonBlock` / `DashboardSkeleton`, `ToastProvider`, lightweight haptic feedback utilities, and memoized selectors.',

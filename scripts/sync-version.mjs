@@ -159,6 +159,14 @@ function parseChangelogSections(markdown) {
   return { unreleasedHighlights, unreleasedCategories, sections };
 }
 
+function compareSemver(a, b) {
+  const [a1, a2, a3] = a.split('.').map(Number);
+  const [b1, b2, b3] = b.split('.').map(Number);
+  if (a1 !== b1) return a1 - b1;
+  if (a2 !== b2) return a2 - b2;
+  return a3 - b3;
+}
+
 function backfillMissingGitTags(changelogText) {
   let tagsRaw = '';
   try {
@@ -186,10 +194,18 @@ function backfillMissingGitTags(changelogText) {
     return changelogText;
   }
 
+  // Only backfill tags newer than the top documented SemVer entry so older tags never sit above a newer release.
+  const afterMarker = changelogText.slice(markerIdx + marker.length);
+  const topExistingMatch = /^## \[(\d+\.\d+\.\d+)\]/m.exec(afterMarker);
+  const topExistingVer = topExistingMatch ? topExistingMatch[1] : null;
+
   const missingBlocks = [];
   for (let i = 0; i < tags.length; i++) {
     const tag = tags[i];
     const ver = tag.replace(/^v/, '');
+    if (topExistingVer && compareSemver(ver, topExistingVer) <= 0) {
+      continue;
+    }
     const escapedVer = ver.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     if (new RegExp(`^## \\[${escapedVer}\\]`, 'm').test(changelogText)) {
       continue;
@@ -235,11 +251,12 @@ function resolveTargetVersion(parsedChangelog) {
     return normalized;
   }
 
-  const releasedSection = parsedChangelog.sections.find(s =>
+  const semverSections = parsedChangelog.sections.filter(s =>
     SEMVER_RE.test(s.version),
   );
-  if (releasedSection) {
-    return releasedSection.version;
+  if (semverSections.length > 0) {
+    semverSections.sort((a, b) => compareSemver(b.version, a.version));
+    return semverSections[0].version;
   }
 
   try {
