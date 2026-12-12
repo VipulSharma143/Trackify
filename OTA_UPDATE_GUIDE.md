@@ -26,9 +26,9 @@ For a quick branch-hosted OTA without creating a full tag/release:
 1. Update `CHANGELOG.md` under the latest release heading with user-facing notes.
 2. Generate the signed-checksum bundle & manifest:
    ```bash
-   node scripts/publish-ota.mjs --ota-version 1.2.2
+   node scripts/publish-ota.mjs --ota-version <X.Y.Z>
    ```
-3. Commit and push `ota-releases/manifest.json` and `ota-releases/bundles/1.2.2/index.android.bundle` to `main`.
+3. Commit and push `ota-releases/manifest.json` and `ota-releases/bundles/<X.Y.Z>/index.android.bundle` to `main`.
 
 ## Android Native Signing & Runtime Compatibility
 

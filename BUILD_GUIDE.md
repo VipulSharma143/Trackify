@@ -39,10 +39,10 @@ APK output path: `mobile/android/app/build/outputs/apk/release/app-release.apk`
 ## 4. Publish GitHub OTA Update (No APK Rebuild)
 
 ```bash
-node scripts/publish-ota.mjs --ota-version 1.2.2
+node scripts/publish-ota.mjs --ota-version <X.Y.Z>
 ```
 
-Commit and push `ota-releases/manifest.json` and `ota-releases/bundles/1.2.2/index.android.bundle` to `main`.
+Commit and push `ota-releases/manifest.json` and `ota-releases/bundles/<X.Y.Z>/index.android.bundle` to `main`, or let `.github/workflows/release.yml` attach `ota-manifest.json` and `index.android.bundle` to each GitHub Release automatically.
 
 ## 5. Quality Verification & Bundle Check
 
@@ -57,7 +57,7 @@ cd mobile
 npx react-native bundle --platform android --dev false --entry-file index.js --bundle-output android/app/src/main/assets/index.android.bundle
 ```
 
-## 6. Sync Version & Changelog
+## 6. Sync App & Device Targets
 
 ```bash
 node scripts/sync-version.mjs

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="960" height="560" role="img" aria-label="Avora 3D Layered Architecture Diagram">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#171412" />
+      <stop offset="55%" stop-color="#221D1A" />
+      <stop offset="100%" stop-color="#141110" />
+    </linearGradient>
+    <linearGradient id="topFaceTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F6ECE1" />
+      <stop offset="100%" stop-color="#EADACA" />
+    </linearGradient>
+    <linearGradient id="midFaceTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#352E2A" />
+      <stop offset="100%" stop-color="#292320" />
+    </linearGradient>
+    <linearGradient id="dataFaceTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2B3330" />
+      <stop offset="100%" stop-color="#1F2623" />
+    </linearGradient>
+    <linearGradient id="cloudFaceTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2B2430" />
+      <stop offset="100%" stop-color="#1E1924" />
+    </linearGradient>
+    <filter id="dropShadow" x="-10%" y="-10%" width="125%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000000" flood-opacity="0.45" />
+    </filter>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="960" height="560" rx="22" fill="url(#bgGrad)" />
+  <circle cx="830" cy="90" r="140" fill="#D97757" opacity="0.08" />
+  <circle cx="140" cy="470" r="160" fill="#EADACA" opacity="0.05" />
+
+  <!-- Header -->
+  <text x="44" y="52" fill="#F6ECE1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="24" font-weight="700">Avora System Architecture (3D Layer View)</text>
+  <text x="44" y="78" fill="#B9ACA0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14">Local-first experience on Android, iOS &amp; Web, paired with automatic GitHub delivery and future cloud sync</text>
+
+  <!-- Layer 4 (Bottom): Cloud Sync Roadmap -->
+  <g filter="url(#dropShadow)">
+    <polygon points="330,382 590,462 330,542 70,462" fill="url(#cloudFaceTop)" stroke="#8B6CC9" stroke-width="1.5" stroke-dasharray="6 4" />
+    <polygon points="70,462 330,542 330,556 70,476" fill="#17121C" stroke="#8B6CC9" stroke-width="1" opacity="0.9" />
+    <polygon points="330,542 590,462 590,476 330,556" fill="#241B2D" stroke="#8B6CC9" stroke-width="1" opacity="0.9" />
+    <text x="330" y="454" text-anchor="middle" fill="#D4C2F7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">Next-Phase Cloud Foundation</text>
+    <text x="330" y="476" text-anchor="middle" fill="#A999C9" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">ASP.NET Core Web API · MongoDB · Group Splits</text>
+  </g>
+
+  <!-- Layer 3: Local Persistence, Security & OTA -->
+  <g filter="url(#dropShadow)">
+    <polygon points="330,290 590,370 330,450 70,370" fill="url(#dataFaceTop)" stroke="#53B89A" stroke-width="1.8" />
+    <polygon points="70,370 330,450 330,466 70,386" fill="#141C19" />
+    <polygon points="330,450 590,370 590,386 330,466" fill="#1B2622" />
+    <text x="330" y="362" text-anchor="middle" fill="#8EE3C8" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">Native Storage, App Lock &amp; OTA</text>
+    <text x="330" y="384" text-anchor="middle" fill="#B5D8CD" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">Atomic fsync / IndexedDB · PIN + Biometric · SHA-256 OTA</text>
+  </g>
+
+  <!-- Layer 2: Domain Services & State -->
+  <g filter="url(#dropShadow)">
+    <polygon points="330,198 590,278 330,358 70,278" fill="url(#midFaceTop)" stroke="#D97757" stroke-width="1.8" />
+    <polygon points="70,278 330,358 330,374 70,294" fill="#1D1816" />
+    <polygon points="330,358 590,278 590,294 330,374" fill="#2A221F" />
+    <text x="330" y="270" text-anchor="middle" fill="#F3A68B" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">Services, Analytics &amp; Backup Engine</text>
+    <text x="330" y="292" text-anchor="middle" fill="#D6C6BC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">Budgets · Insights · Recurring Rules · JSON/CSV · Trash</text>
+  </g>
+
+  <!-- Layer 1 (Top): Consumer UI -->
+  <g filter="url(#dropShadow)">
+    <polygon points="330,106 590,186 330,266 70,186" fill="url(#topFaceTop)" stroke="#FFFFFF" stroke-width="1.5" />
+    <polygon points="70,186 330,266 330,282 70,202" fill="#CBB8A5" />
+    <polygon points="330,266 590,186 590,202 330,282" fill="#DFCEBC" />
+    <text x="330" y="178" text-anchor="middle" fill="#1D1815" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="16" font-weight="800">Avora Experience Layer</text>
+    <text x="330" y="200" text-anchor="middle" fill="#4B4039" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">Dashboard · Finance · Tasks · Habits · Calendar · Notes · Goals</text>
+  </g>
+
+  <!-- Vertical Connectors Between Isometric Layers -->
+  <line x1="330" y1="282" x2="330" y2="290" stroke="#EADACA" stroke-width="2" />
+  <line x1="330" y1="374" x2="330" y2="382" stroke="#53B89A" stroke-width="2" />
+  <line x1="330" y1="466" x2="330" y2="474" stroke="#8B6CC9" stroke-width="2" stroke-dasharray="3 3" />
+
+  <!-- Right Side Callout Cards -->
+  <g>
+    <rect x="640" y="118" width="276" height="84" rx="14" fill="#26211E" stroke="#473D37" stroke-width="1.2" />
+    <circle cx="662" cy="144" r="6" fill="#EADACA" />
+    <text x="678" y="149" fill="#F6ECE1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">1. Everyday Workspace</text>
+    <text x="658" y="171" fill="#C4B7AC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">Expenses, income, interactive charts,</text>
+    <text x="658" y="188" fill="#C4B7AC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">tasks, habits, notes, goals &amp; search.</text>
+
+    <rect x="640" y="216" width="276" height="84" rx="14" fill="#26211E" stroke="#5A392E" stroke-width="1.2" />
+    <circle cx="662" cy="242" r="6" fill="#D97757" />
+    <text x="678" y="247" fill="#F6ECE1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">2. Smart Local Logic</text>
+    <text x="658" y="269" fill="#C4B7AC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">Real calculations, budget alerts,</text>
+    <text x="658" y="286" fill="#C4B7AC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">CSV/JSON export &amp; duplicate checks.</text>
+
+    <rect x="640" y="314" width="276" height="84" rx="14" fill="#26211E" stroke="#2D574A" stroke-width="1.2" />
+    <circle cx="662" cy="340" r="6" fill="#53B89A" />
+    <text x="678" y="345" fill="#F6ECE1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">3. Device Vault &amp; Updates</text>
+    <text x="658" y="367" fill="#C4B7AC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">Crash-safe App Lock, atomic local</text>
+    <text x="658" y="384" fill="#C4B7AC" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">tables, and verified GitHub updates.</text>
+
+    <rect x="640" y="412" width="276" height="84" rx="14" fill="#221D27" stroke="#52426E" stroke-width="1.2" stroke-dasharray="5 3" />
+    <circle cx="662" cy="438" r="6" fill="#8B6CC9" />
+    <text x="678" y="443" fill="#E3D7FA" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">4. Future Cloud &amp; Groups</text>
+    <text x="658" y="465" fill="#B5A7CE" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">Multi-device MongoDB sync and</text>
+    <text x="658" y="482" fill="#B5A7CE" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">shared group bill settlements.</text>
+  </g>
+</svg>

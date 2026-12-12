@@ -1,4 +1,4 @@
-# Project Structure (`Avora v1.2.1`)
+# Project Structure (Avora)
 
 Every directory listed here exists and contains source or native project files.
 

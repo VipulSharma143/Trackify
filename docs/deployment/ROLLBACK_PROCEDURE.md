@@ -6,7 +6,7 @@ No production environment exists yet, so this procedure has never been exercised
 If a release is broken, roll back first, investigate afterwards. Confirm with `/api/health` (API) and `/api/health/database` (database).
 
 ## 2. Application rollback
-1. Find the last good release tag on the GitHub Releases page (for example `v1.2.0`).
+1. Find the last good release tag on the GitHub Releases page (for example `vX.Y.Z`).
 2. Redeploy that version: re-run the deployment with the artifact of that commit (workflow artifacts `production-<sha>` are kept 30 days), or check out the tag and build it.
 3. Verify the health endpoints and the main user flows.
 4. Do **not** delete or move release tags. Fix forward by merging a `fix:` commit through `master` and `main`; the next release gets a new patch version.

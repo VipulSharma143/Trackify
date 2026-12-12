@@ -83,6 +83,6 @@ CI/CD
 - [ ] Merges to `master` never start "Deploy production"
 
 Release
-- [ ] First release creates `v1.0.0` and a GitHub Release pointing at the merge commit
+- [ ] First release creates a GitHub tag and a GitHub Release pointing at the merge commit
 - [ ] Re-running "Release" creates no duplicate tag
 - [ ] With `DEPLOY_ENABLED=true` and the not-yet-implemented deploy step, the pipeline fails and no release is created

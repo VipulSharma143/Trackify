@@ -21,7 +21,7 @@ The Android app shell is written in **Java** (`MainActivity.java`, `MainApplicat
 Metro and Vite pick `Name.android.ts`, `Name.ios.ts` or `Name.web.ts` before `Name.ts`. Current uses: `platform/apiHost.android.ts`, `assets/*/index.web.ts`, `storage/storageDriver.web.ts`, `services/notification.service.web.ts`.
 
 ## Branding & native assets
-Android `mipmap-*` launcher icons (`ic_launcher.png`, `ic_launcher_round.png`), Android `values/colors.xml` + `values/styles.xml` splash background, iOS `AppIcon.appiconset`, and iOS `LaunchScreen.storyboard` were updated with Trackify Beta branding while preserving `com.example.myapp` / `MyApp` identifiers until store release.
+Android `mipmap-*` launcher icons (`ic_launcher.png`, `ic_launcher_round.png`), Android `values/colors.xml` + `values/styles.xml` splash background (`#EADACA`), iOS `AppIcon.appiconset`, and iOS `LaunchScreen.storyboard` use Avora branding while preserving `com.example.myapp` / `MyApp` identifiers until store release.
 
 ## Troubleshooting
 - "SDK location not found": set `ANDROID_HOME`.
@@ -29,4 +29,4 @@ Android `mipmap-*` launcher icons (`ic_launcher.png`, `ic_launcher_round.png`), 
 - Pods problems: `cd mobile/ios && pod install --repo-update`.
 
 ## Naming note
-The app is called **Trackify** (display name on Android, iOS and the browser). The internal native project and JavaScript module name is still `MyApp` (`mobile/ios/MyApp*`, `app.json` `name`, `AppRegistry` in `mobile/web/main.tsx`), and the Android application id is the placeholder `com.example.myapp`. Renaming those requires renaming the Xcode project and changing the application id, which should be done together with choosing the real production identifiers before any store release.
+The app is called **Avora** (display name on Android, iOS and the browser). The internal native project and JavaScript module name is still `MyApp` (`mobile/ios/MyApp*`, `app.json` `name`, `AppRegistry` in `mobile/web/main.tsx`), and the Android application id is the placeholder `com.example.myapp`. Renaming those requires renaming the Xcode project and changing the application id, which should be done together with choosing the real production identifiers before any store release.

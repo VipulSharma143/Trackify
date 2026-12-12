@@ -3,7 +3,7 @@
 ## Versioning
 Semantic Versioning `MAJOR.MINOR.PATCH` with tags `vMAJOR.MINOR.PATCH`:
 - `MAJOR` breaking changes, `MINOR` new features, `PATCH` fixes.
-- When you place an unreleased SemVer heading directly under `<!-- release-entries -->` in [CHANGELOG.md](CHANGELOG.md) (for example `## [1.2.1] - 2026-12-12`), `scripts/release.sh` preserves that exact version (`v1.2.1`) and extracts the full written changelog section into GitHub Release notes (`release-out/release-notes.md`).
+- When you place an unreleased SemVer heading directly under `<!-- release-entries -->` in the project release log (for example `## [X.Y.Z] - YYYY-MM-DD`), `scripts/release.sh` preserves that exact version (`vX.Y.Z`) and extracts the written release notes into GitHub Release notes (`release-out/release-notes.md`).
 - If `CHANGELOG.md` does not already contain a newer unreleased version, `scripts/release.sh` computes the next SemVer version and fallback notes automatically from Conventional Commits since the last release tag (with `FORCE_RELEASE_ON_ANY_COMMIT=true` in `release.yml` creating at least a `PATCH` release on `main` promotions).
 
 ## How a Release Happens
