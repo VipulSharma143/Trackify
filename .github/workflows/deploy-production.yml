@@ -58,7 +58,7 @@ jobs:
         with:
           gradle-home-cache-cleanup: true
       - name: Sync version and changelog to devices
-        run: node scripts/sync-version.mjs --backfill-tags
+        run: node scripts/sync-version.mjs
       - name: Build web app
         run: |
           npm ci --prefix mobile

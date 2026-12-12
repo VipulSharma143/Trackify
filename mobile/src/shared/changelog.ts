@@ -16,7 +16,7 @@ export type ChangelogEntry = {
 };
 
 export const SYNCED_VERSION = '1.2.4';
-export const SYNCED_BUILD_NUMBER = 10300;
+export const SYNCED_BUILD_NUMBER = 10204;
 
 export const CHANGELOG_ENTRIES: ReadonlyArray<ChangelogEntry> = [
   {

@@ -60,18 +60,16 @@ jobs:
           grep -q 'release-entries' CHANGELOG.md || { echo "::error::CHANGELOG.md is missing the release-entries marker"; exit 1; }
       - name: Release preview (next version and notes)
         env:
-          RELEASE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
           RELEASE_OUT_DIR: ${{ runner.temp }}/release-out
-          FORCE_RELEASE_ON_ANY_COMMIT: 'true'
         run: |
           bash scripts/release.sh | tee release-preview.txt
           {
             echo "## Release preview"
             if grep -q '^release=true' release-preview.txt; then
-              echo "Merging this PR will create **v$(cat "$RELEASE_OUT_DIR/version.txt")**."
+              echo "Merging this PR will create **v$(cat "$RELEASE_OUT_DIR/version.txt")** from CHANGELOG.md."
               echo
               cat "$RELEASE_OUT_DIR/release-notes.md"
             else
-              echo "No releasable commits (feat/fix/perf/security/deps) were found, so no release will be created."
+              echo "No unreleased version found in CHANGELOG.md (top entry is already tagged), so no release will be created."
             fi
           } >> "$GITHUB_STEP_SUMMARY"

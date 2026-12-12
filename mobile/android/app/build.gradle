@@ -82,7 +82,7 @@ android {
         applicationId "com.example.myapp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10300
+        versionCode 10204
         versionName "1.2.4"
         buildConfigField "String", "OTA_RUNTIME_VERSION", "\"1\""
     }
