@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Line, Rect } from 'react-native-svg';
+import Svg, { Line, Polygon, Rect } from 'react-native-svg';
+import { withAlpha } from '../../theme/colors';
 import { useTheme } from '../../theme/ThemeContext';
 import type { CurrencyCode } from '../../types/finance.types';
 import { formatCurrency } from '../../utils/format';
@@ -150,11 +151,11 @@ export function InteractiveBarChart({
               Math.max(8, stepWidth * (hasSecondary ? 0.34 : 0.56)),
             );
             const pHeight =
-              (item.primaryValue / maxVal) * (plotHeight - 16) * progressNum;
+              (item.primaryValue / maxVal) * (plotHeight - 20) * progressNum;
             const sHeight =
               item.secondaryValue !== undefined
                 ? (item.secondaryValue / maxVal) *
-                  (plotHeight - 16) *
+                  (plotHeight - 20) *
                   progressNum
                 : 0;
             const isSelected = activeKey === item.key;
@@ -218,6 +219,70 @@ export function InteractiveBarChart({
   );
 }
 
+function IsometricBar({
+  x,
+  y,
+  width,
+  height,
+  fill,
+  opacity,
+}: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  fill: string;
+  opacity: number;
+}): React.JSX.Element {
+  const dx = Math.min(5, Math.max(3, Math.round(width * 0.25)));
+  const dy = 3.5;
+  const bottom = y + height;
+
+  return (
+    <>
+      <Rect
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        rx={2.5}
+        fill={fill}
+        opacity={opacity}
+      />
+      {/* 3D Isometric Top Cap */}
+      <Polygon
+        points={`${x},${y} ${x + dx},${y - dy} ${x + width + dx},${y - dy} ${
+          x + width
+        },${y}`}
+        fill={fill}
+        opacity={opacity}
+      />
+      <Polygon
+        points={`${x},${y} ${x + dx},${y - dy} ${x + width + dx},${y - dy} ${
+          x + width
+        },${y}`}
+        fill={withAlpha('#FFFFFF', 0.28)}
+        opacity={opacity}
+      />
+      {/* 3D Isometric Right Depth Face */}
+      <Polygon
+        points={`${x + width},${y} ${x + width + dx},${y - dy} ${
+          x + width + dx
+        },${bottom - dy} ${x + width},${bottom}`}
+        fill={fill}
+        opacity={opacity}
+      />
+      <Polygon
+        points={`${x + width},${y} ${x + width + dx},${y - dy} ${
+          x + width + dx
+        },${bottom - dy} ${x + width},${bottom}`}
+        fill={withAlpha('#000000', 0.26)}
+        opacity={opacity}
+      />
+    </>
+  );
+}
+
 function ReactFragmentLike({
   centerX,
   plotHeight,
@@ -241,28 +306,26 @@ function ReactFragmentLike({
 }): React.JSX.Element {
   const opacity = dimmed ? 0.42 : 1;
   if (hasSecondary) {
-    const gap = 3;
+    const gap = 5;
     const x1 = centerX - singleBarW - gap / 2;
     const x2 = centerX + gap / 2;
     const h1 = Math.max(2, pHeight);
     const h2 = Math.max(2, sHeight);
     return (
       <>
-        <Rect
+        <IsometricBar
           x={x1}
           y={plotHeight - h1}
           width={singleBarW}
           height={h1}
-          rx={4}
           fill={primaryFill}
           opacity={opacity}
         />
-        <Rect
+        <IsometricBar
           x={x2}
           y={plotHeight - h2}
           width={singleBarW}
           height={h2}
-          rx={4}
           fill={secondaryFill}
           opacity={opacity}
         />
@@ -272,12 +335,11 @@ function ReactFragmentLike({
 
   const h = Math.max(3, pHeight);
   return (
-    <Rect
+    <IsometricBar
       x={centerX - singleBarW / 2}
       y={plotHeight - h}
       width={singleBarW}
       height={h}
-      rx={4}
       fill={primaryFill}
       opacity={opacity}
     />

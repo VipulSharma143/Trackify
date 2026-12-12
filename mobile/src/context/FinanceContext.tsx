@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type PropsWithChildren,
 } from 'react';
@@ -146,6 +147,8 @@ export function FinanceProvider({
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [recurringRules, setRecurringRules] = useState<RecurringRule[]>([]);
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
+  const preferencesRef = useRef(preferences);
+  preferencesRef.current = preferences;
 
   useEffect(() => {
     let active = true;
@@ -607,11 +610,12 @@ export function FinanceProvider({
 
   const updatePreferences = useCallback(
     async (partial: Partial<UserPreferences>): Promise<void> => {
-      const next: UserPreferences = { ...preferences, ...partial };
+      const next: UserPreferences = { ...preferencesRef.current, ...partial };
+      preferencesRef.current = next;
       setPreferences(next);
       await dbCollection.savePreferences(next);
     },
-    [preferences],
+    [],
   );
 
   const completeOnboarding = useCallback(async (): Promise<void> => {

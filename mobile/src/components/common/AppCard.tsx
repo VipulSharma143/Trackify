@@ -1,12 +1,7 @@
 import type { PropsWithChildren } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
+import { DepthSurface } from './DepthSurface';
 
 type AppCardProps = PropsWithChildren<{
   title?: string;
@@ -15,6 +10,7 @@ type AppCardProps = PropsWithChildren<{
   onPress?: () => void;
   style?: ViewStyle;
   elevated?: boolean;
+  accentTint?: string;
 }>;
 
 export function AppCard({
@@ -24,21 +20,10 @@ export function AppCard({
   onPress,
   style,
   elevated = false,
+  accentTint,
   children,
 }: AppCardProps): React.JSX.Element {
-  const { colors, radius, spacing, typography } = useTheme();
-
-  const cardStyle: ViewStyle[] = [
-    styles.card,
-    {
-      backgroundColor: elevated ? colors.surfaceElevated : colors.surface,
-      borderRadius: radius.lg,
-      borderColor: colors.border,
-      padding: spacing.md,
-      marginBottom: spacing.sm + 4,
-    },
-    ...(style ? [style] : []),
-  ];
+  const { colors, spacing, typography } = useTheme();
 
   const header =
     title || subtitle || rightSlot ? (
@@ -69,34 +54,22 @@ export function AppCard({
       </View>
     ) : null;
 
-  if (onPress) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        onPress={onPress}
-        style={({ pressed }) => [
-          ...cardStyle,
-          pressed ? styles.pressed : undefined,
-        ]}
-      >
-        {header}
-        {children}
-      </Pressable>
-    );
-  }
-
   return (
-    <View style={cardStyle}>
+    <DepthSurface
+      onPress={onPress}
+      accessibilityLabel={title}
+      elevated={elevated}
+      depthLevel={elevated ? 'md' : 'sm'}
+      accentTint={accentTint}
+      style={[{ marginBottom: spacing.sm + 4 }, ...(style ? [style] : [])]}
+    >
       {header}
       {children}
-    </View>
+    </DepthSurface>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1,
-  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -105,8 +78,5 @@ const styles = StyleSheet.create({
   },
   headerText: {
     flex: 1,
-  },
-  pressed: {
-    opacity: 0.88,
   },
 });

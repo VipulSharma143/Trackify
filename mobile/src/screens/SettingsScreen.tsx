@@ -5,6 +5,7 @@ import { AppButton } from '../components/common/AppButton';
 import { AppCard } from '../components/common/AppCard';
 import { AppHeader } from '../components/common/AppHeader';
 import { AppIcon } from '../components/common/AppIcon';
+import { BetaBadge } from '../components/common/BetaBadge';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { InputField } from '../components/common/InputField';
@@ -22,13 +23,17 @@ import {
   ACCENT_PRESETS,
   DEFAULT_CUSTOM_ACCENT,
   isValidHexColor,
+  normalizeHexColor,
+  type AccentPresetId,
   type ThemeMode,
 } from '../theme/colors';
 import { useTheme } from '../theme/ThemeContext';
 import {
   SUPPORTED_CURRENCIES,
+  type CurrencyCode,
   type PaymentMethodKind,
 } from '../types/finance.types';
+import type { FirstDayOfWeek } from '../types/life.types';
 import type { RootStackParamList } from '../types/navigation.types';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
@@ -75,7 +80,6 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
     categories,
     paymentMethods,
     recurringRules,
-    setCurrency,
     updatePreferences,
     addPaymentMethod,
     resetAllFinancialData,
@@ -84,8 +88,46 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
   const { showToast } = useToast();
 
   const [settingsQuery, setSettingsQuery] = useState('');
+
+  // Appearance draft & confirmation state
+  const [draftMode, setDraftMode] = useState<ThemeMode>(mode);
+  const [draftAccentId, setDraftAccentId] = useState<AccentPresetId>(accentId);
   const [hexInput, setHexInput] = useState(customAccentHex);
   const [hexError, setHexError] = useState<string | null>(null);
+  const [appearanceNotice, setAppearanceNotice] = useState<string | null>(null);
+
+  // Currency & Regional draft & confirmation state
+  const [draftCurrency, setDraftCurrency] = useState<CurrencyCode>(
+    preferences.currency,
+  );
+  const [draftFirstDay, setDraftFirstDay] = useState<FirstDayOfWeek>(
+    preferences.firstDayOfWeek,
+  );
+  const [regionalNotice, setRegionalNotice] = useState<string | null>(null);
+
+  // Notifications draft & confirmation state
+  const [draftNotifications, setDraftNotifications] = useState<boolean>(
+    preferences.notificationsEnabled,
+  );
+  const [draftBudgetAlerts, setDraftBudgetAlerts] = useState<boolean>(
+    preferences.budgetAlertsEnabled,
+  );
+  const [draftRecurringAlerts, setDraftRecurringAlerts] = useState<boolean>(
+    preferences.recurringRemindersEnabled,
+  );
+  const [notificationsNotice, setNotificationsNotice] = useState<string | null>(
+    null,
+  );
+
+  // Privacy & Security draft & confirmation state
+  const [draftAppLock, setDraftAppLock] = useState<boolean>(
+    preferences.appLockEnabled,
+  );
+  const [draftDeviceAuth, setDraftDeviceAuth] = useState<boolean>(
+    preferences.appLockUseDeviceAuth,
+  );
+  const [securityNotice, setSecurityNotice] = useState<string | null>(null);
+
   const [confirmReset, setConfirmReset] = useState(false);
   const [pmSheetOpen, setPmSheetOpen] = useState(false);
   const [pmName, setPmName] = useState('');
@@ -99,6 +141,30 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
   const [feedbackText, setFeedbackText] = useState('');
 
   useEffect(() => {
+    setDraftMode(mode);
+    setDraftAccentId(accentId);
+    setHexInput(customAccentHex);
+  }, [accentId, customAccentHex, mode]);
+
+  useEffect(() => {
+    setDraftCurrency(preferences.currency);
+    setDraftFirstDay(preferences.firstDayOfWeek);
+    setDraftNotifications(preferences.notificationsEnabled);
+    setDraftBudgetAlerts(preferences.budgetAlertsEnabled);
+    setDraftRecurringAlerts(preferences.recurringRemindersEnabled);
+    setDraftAppLock(preferences.appLockEnabled);
+    setDraftDeviceAuth(preferences.appLockUseDeviceAuth);
+  }, [
+    preferences.appLockEnabled,
+    preferences.appLockUseDeviceAuth,
+    preferences.budgetAlertsEnabled,
+    preferences.currency,
+    preferences.firstDayOfWeek,
+    preferences.notificationsEnabled,
+    preferences.recurringRemindersEnabled,
+  ]);
+
+  useEffect(() => {
     isDeviceAuthAvailable()
       .then(setDeviceAuthSupported)
       .catch(() => undefined);
@@ -107,21 +173,109 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
   const matchesSection = (...keywords: string[]) => {
     const q = settingsQuery.trim().toLowerCase();
     if (!q) return true;
-    return keywords.some(k => k.toLowerCase().includes(q));
+    const tokens = q.split(/\s+/).filter(Boolean);
+    const haystack = keywords.join(' ').toLowerCase();
+    return tokens.every(token => haystack.includes(token));
   };
 
   const displayVersion = otaState.installedOtaVersion || APP_VERSION;
 
-  const handleApplyHex = (): void => {
-    const candidate = hexInput.trim().startsWith('#')
-      ? hexInput.trim()
-      : `#${hexInput.trim()}`;
-    if (!isValidHexColor(candidate)) {
-      setHexError('Enter a valid 6-digit hex colour, e.g. #D71921');
+  const appearanceDirty =
+    draftMode !== mode ||
+    draftAccentId !== accentId ||
+    (draftAccentId === 'custom' &&
+      normalizeHexColor(hexInput) !== customAccentHex);
+
+  const regionalDirty =
+    draftCurrency !== preferences.currency ||
+    draftFirstDay !== preferences.firstDayOfWeek;
+
+  const notificationsDirty =
+    draftNotifications !== preferences.notificationsEnabled ||
+    draftBudgetAlerts !== preferences.budgetAlertsEnabled ||
+    draftRecurringAlerts !== preferences.recurringRemindersEnabled;
+
+  const securityDirty =
+    draftAppLock !== preferences.appLockEnabled ||
+    draftDeviceAuth !== preferences.appLockUseDeviceAuth;
+
+  const handleApplyAppearance = (): void => {
+    if (draftAccentId === 'custom') {
+      const candidate = hexInput.trim().startsWith('#')
+        ? hexInput.trim()
+        : `#${hexInput.trim()}`;
+      if (!isValidHexColor(candidate)) {
+        setHexError('Enter a valid 6-digit hex colour, e.g. #D71921');
+        return;
+      }
+      setHexError(null);
+      setCustomAccentHex(candidate);
+    } else {
+      setAccentId(draftAccentId);
+    }
+    setMode(draftMode);
+    const label = `${draftMode.toUpperCase()} · ${draftAccentId.toUpperCase()}`;
+    setAppearanceNotice(`Applied (${label})`);
+    showToast({
+      message: `Theme settings applied (${label}).`,
+      kind: 'success',
+    });
+  };
+
+  const handleApplyRegional = async (): Promise<void> => {
+    await updatePreferences({
+      currency: draftCurrency,
+      firstDayOfWeek: draftFirstDay,
+    });
+    const info =
+      SUPPORTED_CURRENCIES.find(c => c.code === draftCurrency) ??
+      SUPPORTED_CURRENCIES[0];
+    const summary = `${info.symbol} ${info.code} · ${
+      draftFirstDay === 'monday' ? 'Monday' : 'Sunday'
+    }`;
+    setRegionalNotice(`Applied (${summary})`);
+    showToast({
+      message: `Currency & Regional applied: ${summary}`,
+      kind: 'success',
+    });
+  };
+
+  const handleApplyNotifications = async (): Promise<void> => {
+    await updatePreferences({
+      notificationsEnabled: draftNotifications,
+      budgetAlertsEnabled: draftBudgetAlerts,
+      recurringRemindersEnabled: draftRecurringAlerts,
+    });
+    setNotificationsNotice(
+      draftNotifications ? 'Applied (Alerts Active)' : 'Applied (Muted)',
+    );
+    showToast({
+      message: 'Notification & reminder preferences applied.',
+      kind: 'success',
+    });
+  };
+
+  const handleApplySecurity = async (): Promise<void> => {
+    if (draftAppLock && !preferences.appLockPinHash && !draftDeviceAuth) {
+      setPinError(null);
+      setNewPin('');
+      setPinSheetOpen(true);
       return;
     }
-    setHexError(null);
-    setCustomAccentHex(candidate);
+    await updatePreferences({
+      appLockEnabled: draftAppLock,
+      appLockUseDeviceAuth: draftDeviceAuth,
+    });
+    const statusText = draftAppLock
+      ? 'Applied (Lock On)'
+      : 'Applied (Lock Off)';
+    setSecurityNotice(statusText);
+    showToast({
+      message: `Privacy & Security settings ${
+        draftAppLock ? 'enabled' : 'updated'
+      }.`,
+      kind: 'success',
+    });
   };
 
   const handleAddPaymentMethod = async (): Promise<void> => {
@@ -140,6 +294,10 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
     setPmName('');
     setPmError(null);
     setPmSheetOpen(false);
+    showToast({
+      message: `Added payment method "${pmName.trim()}".`,
+      kind: 'success',
+    });
   };
 
   return (
@@ -160,27 +318,38 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
       </View>
 
       {/* Appearance & Themes */}
-      {matchesSection('appearance theme dark light accent color colour') ? (
+      {matchesSection(
+        'appearance theme dark light system accent color colour',
+      ) ? (
         <AppCard
           title="APPEARANCE & THEMES"
-          subtitle="Choose light or dark look and accent colour"
+          subtitle="Select mode and accent, then tap Apply"
+          elevated
+          rightSlot={
+            appearanceNotice && !appearanceDirty ? (
+              <BetaBadge label={appearanceNotice} tone="primary" />
+            ) : undefined
+          }
         >
           <View style={[styles.modeRow, { marginBottom: spacing.md }]}>
             {THEME_MODES.map(item => {
-              const active = mode === item.id;
+              const active = draftMode === item.id;
               return (
                 <Pressable
                   key={item.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
-                  onPress={() => setMode(item.id)}
+                  onPress={() => {
+                    setDraftMode(item.id);
+                    setAppearanceNotice(null);
+                  }}
                   style={[
                     styles.modeBtn,
                     {
                       borderRadius: radius.pill,
                       borderColor: active ? colors.primary : colors.border,
                       backgroundColor: active
-                        ? colors.primarySoft
+                        ? colors.primary
                         : colors.surfaceMuted,
                     },
                   ]}
@@ -188,13 +357,13 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
                   <AppIcon
                     name={item.icon}
                     size={15}
-                    color={active ? colors.primary : colors.textSecondary}
+                    color={active ? colors.onPrimary : colors.textSecondary}
                   />
                   <Text
                     style={[
                       typography.micro,
                       {
-                        color: active ? colors.primary : colors.textSecondary,
+                        color: active ? colors.onPrimary : colors.textSecondary,
                         fontWeight: active ? '700' : '600',
                         marginLeft: 6,
                       },
@@ -217,15 +386,16 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
           </Text>
           <View style={[styles.swatchRow, { marginBottom: spacing.md }]}>
             {ACCENT_PRESETS.map(preset => {
-              const active = accentId === preset.id;
+              const active = draftAccentId === preset.id;
               return (
                 <Pressable
                   key={preset.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${preset.label} accent`}
                   onPress={() => {
-                    setAccentId(preset.id);
+                    setDraftAccentId(preset.id);
                     setHexError(null);
+                    setAppearanceNotice(null);
                   }}
                   style={[
                     styles.swatch,
@@ -249,65 +419,110 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
             value={hexInput}
             onChangeText={text => {
               setHexInput(text);
+              setDraftAccentId('custom');
               setHexError(null);
+              setAppearanceNotice(null);
             }}
             placeholder="#D71921"
             leftIcon="palette"
             error={hexError}
             autoCapitalize="characters"
-            rightSlot={
-              <AppButton title="APPLY" size="sm" onPress={handleApplyHex} />
-            }
           />
 
-          <AppButton
-            title="RESET THEME TO DEFAULT"
-            variant="ghost"
-            size="sm"
-            onPress={() => {
-              resetTheme();
-              setHexInput(DEFAULT_CUSTOM_ACCENT);
-              setHexError(null);
-            }}
-          />
+          <View style={styles.actionRow}>
+            <View style={{ flex: 1 }}>
+              <AppButton
+                title={
+                  appearanceDirty ? 'APPLY THEME CHANGES' : 'APPLY APPEARANCE'
+                }
+                icon="check"
+                size="sm"
+                onPress={handleApplyAppearance}
+                fullWidth
+              />
+            </View>
+            <AppButton
+              title="RESET"
+              variant="secondary"
+              size="sm"
+              onPress={() => {
+                resetTheme();
+                setDraftMode('system');
+                setDraftAccentId('crimson');
+                setHexInput(DEFAULT_CUSTOM_ACCENT);
+                setHexError(null);
+                setAppearanceNotice('Reset to Default');
+                showToast({
+                  message: 'Theme reset to Nothing Red default.',
+                  kind: 'info',
+                });
+              }}
+            />
+          </View>
         </AppCard>
       ) : null}
 
       {/* Currency & Regional */}
-      {matchesSection('currency inr week calendar monday sunday regional') ? (
+      {matchesSection(
+        'currency inr usd eur gbp cad aud jpy week first day calendar monday sunday regional',
+      ) ? (
         <AppCard
           title="CURRENCY & REGIONAL"
-          subtitle="Currency format and week start day"
+          subtitle="Pick currency & week start, then tap Apply"
+          elevated
+          rightSlot={
+            regionalNotice && !regionalDirty ? (
+              <BetaBadge label={regionalNotice} tone="primary" />
+            ) : undefined
+          }
         >
           <View style={styles.currencyGrid}>
             {SUPPORTED_CURRENCIES.map(item => {
-              const active = preferences.currency === item.code;
+              const active = draftCurrency === item.code;
               return (
                 <Pressable
                   key={item.code}
+                  testID={`currency-${item.code}`}
                   accessibilityRole="button"
+                  accessibilityLabel={item.label}
                   accessibilityState={{ selected: active }}
                   onPress={() => {
-                    setCurrency(item.code).catch(() => undefined);
+                    setDraftCurrency(item.code);
+                    setRegionalNotice(null);
                   }}
                   style={[
                     styles.currencyChip,
                     {
                       borderRadius: radius.pill,
-                      borderColor: active ? colors.primary : colors.border,
+                      borderWidth: 1.5,
+                      borderColor: active
+                        ? colors.primary
+                        : colors.borderStrong,
                       backgroundColor: active
-                        ? colors.primarySoft
+                        ? colors.primary
                         : colors.surfaceMuted,
                     },
                   ]}
                 >
+                  {active ? (
+                    <View style={{ marginRight: 6 }}>
+                      <AppIcon
+                        name="check"
+                        size={12}
+                        color={colors.onPrimary}
+                      />
+                    </View>
+                  ) : null}
                   <Text
                     style={[
-                      typography.label,
-                      { color: active ? colors.primary : colors.text },
+                      typography.bodyStrong,
+                      {
+                        fontSize: 12,
+                        color: active ? colors.onPrimary : colors.text,
+                      },
                     ]}
                   >
-                    {item.symbol} {item.code}
+                    {`${item.symbol} ${item.code}`}
                   </Text>
                 </Pressable>
               );
@@ -326,17 +541,17 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
           >
             FIRST DAY OF WEEK
           </Text>
-          <View style={styles.currencyGrid}>
+          <View style={[styles.currencyGrid, { marginBottom: spacing.md }]}>
             {(['monday', 'sunday'] as const).map(day => {
-              const active = preferences.firstDayOfWeek === day;
+              const active = draftFirstDay === day;
               return (
                 <Pressable
                   key={day}
                   accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
                   onPress={() => {
-                    updatePreferences({ firstDayOfWeek: day }).catch(
-                      () => undefined,
-                    );
+                    setDraftFirstDay(day);
+                    setRegionalNotice(null);
                   }}
                   style={[
                     styles.currencyChip,
@@ -344,7 +559,7 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
                       borderRadius: radius.pill,
                       borderColor: active ? colors.primary : colors.border,
                       backgroundColor: active
-                        ? colors.primarySoft
+                        ? colors.primary
                         : colors.surfaceMuted,
                     },
                   ]}
@@ -353,7 +568,7 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
                     style={[
                       typography.label,
                       {
-                        color: active ? colors.primary : colors.text,
+                        color: active ? colors.onPrimary : colors.text,
                         textTransform: 'capitalize',
                       },
                     ]}
@@ -364,12 +579,26 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
               );
             })}
           </View>
+
+          <AppButton
+            title={
+              regionalDirty
+                ? `APPLY (${draftCurrency} · ${draftFirstDay.toUpperCase()})`
+                : 'APPLY CURRENCY & REGIONAL'
+            }
+            icon="check"
+            size="sm"
+            onPress={() => {
+              handleApplyRegional().catch(() => undefined);
+            }}
+            fullWidth
+          />
         </AppCard>
       ) : null}
 
       {/* Finance Preferences & Payment Methods */}
       {matchesSection(
-        'preferences categories recurring payment methods upi card cash',
+        'preferences categories recurring payment methods upi card cash bank',
       ) ? (
         <AppCard
           title="PREFERENCES & ORGANISATION"
@@ -484,7 +713,15 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
 
       {/* Notifications & Reminders */}
       {matchesSection('notifications reminders alerts budget') ? (
-        <AppCard title="NOTIFICATIONS & REMINDERS">
+        <AppCard
+          title="NOTIFICATIONS & REMINDERS"
+          subtitle="Toggle alerts below and tap Apply"
+          rightSlot={
+            notificationsNotice && !notificationsDirty ? (
+              <BetaBadge label={notificationsNotice} tone="primary" />
+            ) : undefined
+          }
+        >
           <View
             style={[styles.switchRow, { borderBottomColor: colors.border }]}
           >
@@ -497,11 +734,10 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
               </Text>
             </View>
             <Switch
-              value={preferences.notificationsEnabled}
+              value={draftNotifications}
               onValueChange={v => {
-                updatePreferences({ notificationsEnabled: v }).catch(
-                  () => undefined,
-                );
+                setDraftNotifications(v);
+                setNotificationsNotice(null);
               }}
               trackColor={{ false: colors.borderStrong, true: colors.primary }}
             />
@@ -518,16 +754,20 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
               </Text>
             </View>
             <Switch
-              value={preferences.budgetAlertsEnabled}
+              value={draftBudgetAlerts}
               onValueChange={v => {
-                updatePreferences({ budgetAlertsEnabled: v }).catch(
-                  () => undefined,
-                );
+                setDraftBudgetAlerts(v);
+                setNotificationsNotice(null);
               }}
               trackColor={{ false: colors.borderStrong, true: colors.primary }}
             />
           </View>
-          <View style={[styles.switchRow, { borderBottomWidth: 0 }]}>
+          <View
+            style={[
+              styles.switchRow,
+              { borderBottomWidth: 0, marginBottom: spacing.sm },
+            ]}
+          >
             <View style={styles.switchMeta}>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>
                 Recurring payment reminders
@@ -537,15 +777,28 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
               </Text>
             </View>
             <Switch
-              value={preferences.recurringRemindersEnabled}
+              value={draftRecurringAlerts}
               onValueChange={v => {
-                updatePreferences({ recurringRemindersEnabled: v }).catch(
-                  () => undefined,
-                );
+                setDraftRecurringAlerts(v);
+                setNotificationsNotice(null);
               }}
               trackColor={{ false: colors.borderStrong, true: colors.primary }}
             />
           </View>
+
+          <AppButton
+            title={
+              notificationsDirty
+                ? 'APPLY NOTIFICATION CHANGES'
+                : 'APPLY NOTIFICATIONS'
+            }
+            icon="check"
+            size="sm"
+            onPress={() => {
+              handleApplyNotifications().catch(() => undefined);
+            }}
+            fullWidth
+          />
         </AppCard>
       ) : null}
 
@@ -554,6 +807,11 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
         <AppCard
           title="PRIVACY & SECURITY"
           subtitle="Keep your financial records private on this device"
+          rightSlot={
+            securityNotice && !securityDirty ? (
+              <BetaBadge label={securityNotice} tone="primary" />
+            ) : undefined
+          }
         >
           <View
             style={[styles.switchRow, { borderBottomColor: colors.border }]}
@@ -567,21 +825,10 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
               </Text>
             </View>
             <Switch
-              value={preferences.appLockEnabled}
+              value={draftAppLock}
               onValueChange={val => {
-                if (
-                  val &&
-                  !preferences.appLockPinHash &&
-                  !preferences.appLockUseDeviceAuth
-                ) {
-                  setPinError(null);
-                  setNewPin('');
-                  setPinSheetOpen(true);
-                  return;
-                }
-                updatePreferences({ appLockEnabled: val }).catch(
-                  () => undefined,
-                );
+                setDraftAppLock(val);
+                setSecurityNotice(null);
               }}
               trackColor={{ false: colors.borderStrong, true: colors.primary }}
             />
@@ -600,11 +847,10 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
                 </Text>
               </View>
               <Switch
-                value={preferences.appLockUseDeviceAuth}
+                value={draftDeviceAuth}
                 onValueChange={val => {
-                  updatePreferences({ appLockUseDeviceAuth: val }).catch(
-                    () => undefined,
-                  );
+                  setDraftDeviceAuth(val);
+                  setSecurityNotice(null);
                 }}
                 trackColor={{
                   false: colors.borderStrong,
@@ -615,6 +861,19 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
           ) : null}
 
           <View style={[styles.btnStack, { marginTop: spacing.md }]}>
+            <AppButton
+              title={
+                securityDirty
+                  ? 'APPLY SECURITY CHANGES'
+                  : 'APPLY SECURITY SETTINGS'
+              }
+              icon="check"
+              size="sm"
+              onPress={() => {
+                handleApplySecurity().catch(() => undefined);
+              }}
+              fullWidth
+            />
             <AppButton
               title={
                 preferences.appLockPinHash
@@ -770,7 +1029,7 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
                     borderRadius: radius.pill,
                     borderColor: active ? colors.primary : colors.border,
                     backgroundColor: active
-                      ? colors.primarySoft
+                      ? colors.primary
                       : colors.surfaceMuted,
                   },
                 ]}
@@ -779,7 +1038,7 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
                   style={[
                     typography.caption,
                     {
-                      color: active ? colors.primary : colors.text,
+                      color: active ? colors.onPrimary : colors.text,
                       fontWeight: active ? '700' : '500',
                     },
                   ]}
@@ -809,7 +1068,13 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
         onConfirm={() => {
           setConfirmReset(false);
           resetAllFinancialData(true)
-            .then(() => refreshLifeData())
+            .then(() => {
+              showToast({
+                message: 'All local records cleared.',
+                kind: 'info',
+              });
+              return refreshLifeData();
+            })
             .catch(() => undefined);
         }}
       />
@@ -848,6 +1113,8 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
               appLockPinHash: secret.hash,
               appLockPinSalt: secret.salt,
             });
+            setDraftAppLock(true);
+            setSecurityNotice('Applied (PIN Set)');
             setPinSheetOpen(false);
             showToast({ message: 'App Lock PIN saved.', kind: 'success' });
           }}
@@ -945,9 +1212,18 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   currencyChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 38,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 8,
+  },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   pmHeader: {
     flexDirection: 'row',

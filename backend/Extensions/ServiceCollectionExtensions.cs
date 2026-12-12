@@ -9,6 +9,7 @@ public static class ServiceCollectionExtensions
     {
         // Stateless and its dependencies are singletons, so one shared instance is enough.
         services.AddSingleton<IHealthService, HealthService>();
+        services.AddSingleton<IMongoDiagnosticsService, MongoDiagnosticsService>();
         return services;
     }
 

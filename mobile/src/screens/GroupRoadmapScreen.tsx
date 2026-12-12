@@ -5,6 +5,7 @@ import { AmountInput } from '../components/common/AmountInput';
 import { AppCard } from '../components/common/AppCard';
 import { AppHeader } from '../components/common/AppHeader';
 import { BetaBadge } from '../components/common/BetaBadge';
+import { InputField } from '../components/common/InputField';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { useFinance } from '../context/FinanceContext';
 import { useTheme } from '../theme/ThemeContext';
@@ -19,38 +20,47 @@ const SPLIT_METHODS: ReadonlyArray<{ id: SplitMethod; label: string }> = [
   { id: 'equal', label: 'Equal' },
   { id: 'percentage', label: 'Percentage' },
   { id: 'shares', label: 'Shares' },
-  { id: 'exact', label: 'Exact' },
-];
-
-const DEMO_MEMBERS = [
-  { id: 'you', name: 'You', pct: 50, shares: 2, exact: 60 },
-  { id: 'alex', name: 'Member A', pct: 30, shares: 1, exact: 40 },
-  { id: 'sam', name: 'Member B', pct: 20, shares: 1, exact: 20 },
 ];
 
 export function GroupRoadmapScreen({ navigation }: Props): React.JSX.Element {
   const { colors, radius, spacing, typography } = useTheme();
   const { preferences } = useFinance();
-  const [amountText, setAmountText] = useState('120');
+  const [amountText, setAmountText] = useState('');
+  const [memberCountText, setMemberCountText] = useState('2');
   const [method, setMethod] = useState<SplitMethod>('equal');
 
   const total = Number.parseFloat(amountText) || 0;
-
-  const shares = useMemo(
-    () =>
-      calculateExpenseShares(
-        total,
-        'you',
-        method,
-        DEMO_MEMBERS.map(m => ({
-          memberId: m.id,
-          percentage: m.pct,
-          weightShares: m.shares,
-          exactAmount: m.exact,
-        })),
-      ),
-    [total, method],
+  const memberCount = Math.max(
+    2,
+    Math.min(10, Number.parseInt(memberCountText, 10) || 2),
   );
+
+  const members = useMemo(() => {
+    const pctEach = Math.floor(100 / memberCount);
+    const pctRemainder = 100 - pctEach * memberCount;
+    return Array.from({ length: memberCount }).map((_, idx) => ({
+      id: `member_${idx + 1}`,
+      name: idx === 0 ? 'You' : `Participant ${idx + 1}`,
+      pct: idx === 0 ? pctEach + pctRemainder : pctEach,
+      weightShares: idx === 0 ? 2 : 1,
+    }));
+  }, [memberCount]);
+
+  const shares = useMemo(() => {
+    if (total <= 0) {
+      return [];
+    }
+    return calculateExpenseShares(
+      total,
+      members[0].id,
+      method,
+      members.map(m => ({
+        memberId: m.id,
+        percentage: m.pct,
+        weightShares: m.weightShares,
+      })),
+    );
+  }, [members, method, total]);
 
   return (
     <ScreenContainer>
@@ -62,16 +72,16 @@ export function GroupRoadmapScreen({ navigation }: Props): React.JSX.Element {
         rightSlot={<BetaBadge label="COMING SOON" />}
       />
 
-      <AppCard title="Planned Collaborative Capabilities">
+      <AppCard title="Planned Collaborative Capabilities" elevated>
         <Text
           style={[
             typography.body,
             { color: colors.textSecondary, marginBottom: spacing.sm },
           ]}
         >
-          This beta prioritizes individual personal finance offline on your
-          device. The domain models, storage namespaces, and split calculator
-          are already built to support:
+          This release prioritizes private offline personal finance on your
+          device. The domain models, storage namespaces, and split engine are
+          prepared for:
         </Text>
         {[
           'Groups with custom names, avatars, descriptions, and member rosters',
@@ -93,14 +103,23 @@ export function GroupRoadmapScreen({ navigation }: Props): React.JSX.Element {
       </AppCard>
 
       <AppCard
-        title="Split Engine Preview"
-        subtitle="Live calculation using src/utils/splitCalculator.ts"
+        title="Split Calculator"
+        subtitle="Test split math with your own numbers"
+        elevated
       >
         <AmountInput
-          label="Sample Group Bill Total"
+          label="Bill Total"
           value={amountText}
           onChangeValue={setAmountText}
           currency={preferences.currency}
+        />
+
+        <InputField
+          label="Participants (2 - 10)"
+          value={memberCountText}
+          onChangeText={t => setMemberCountText(t.replace(/\D/g, ''))}
+          keyboardType="numeric"
+          placeholder="2"
         />
 
         <View style={[styles.methodRow, { marginBottom: spacing.md }]}>
@@ -117,7 +136,7 @@ export function GroupRoadmapScreen({ navigation }: Props): React.JSX.Element {
                     borderRadius: radius.pill,
                     borderColor: active ? colors.primary : colors.border,
                     backgroundColor: active
-                      ? colors.primarySoft
+                      ? colors.primary
                       : colors.surfaceMuted,
                   },
                 ]}
@@ -126,7 +145,7 @@ export function GroupRoadmapScreen({ navigation }: Props): React.JSX.Element {
                   style={[
                     typography.caption,
                     {
-                      color: active ? colors.primary : colors.textSecondary,
+                      color: active ? colors.onPrimary : colors.textSecondary,
                       fontWeight: active ? '700' : '500',
                     },
                   ]}
@@ -138,24 +157,30 @@ export function GroupRoadmapScreen({ navigation }: Props): React.JSX.Element {
           })}
         </View>
 
-        {shares.map(share => {
-          const member = DEMO_MEMBERS.find(m => m.id === share.memberId);
-          return (
-            <View
-              key={share.memberId}
-              style={[styles.shareRow, { borderBottomColor: colors.border }]}
-            >
-              <Text style={[typography.bodyStrong, { color: colors.text }]}>
-                {member?.name}
-                {method === 'percentage' ? ` (${member?.pct}%)` : ''}
-                {method === 'shares' ? ` (${member?.shares}x)` : ''}
-              </Text>
-              <Text style={[typography.amountRow, { color: colors.primary }]}>
-                {formatCurrency(share.amountOwed, preferences.currency)}
-              </Text>
-            </View>
-          );
-        })}
+        {shares.length === 0 ? (
+          <Text style={[typography.caption, { color: colors.textMuted }]}>
+            Enter a bill total above to calculate individual participant shares.
+          </Text>
+        ) : (
+          shares.map(share => {
+            const member = members.find(m => m.id === share.memberId);
+            return (
+              <View
+                key={share.memberId}
+                style={[styles.shareRow, { borderBottomColor: colors.border }]}
+              >
+                <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                  {member?.name}
+                  {method === 'percentage' ? ` (${member?.pct}%)` : ''}
+                  {method === 'shares' ? ` (${member?.weightShares}x)` : ''}
+                </Text>
+                <Text style={[typography.amountRow, { color: colors.primary }]}>
+                  {formatCurrency(share.amountOwed, preferences.currency)}
+                </Text>
+              </View>
+            );
+          })
+        )}
       </AppCard>
     </ScreenContainer>
   );
@@ -169,8 +194,8 @@ const styles = StyleSheet.create({
   },
   methodChip: {
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
   },
   shareRow: {
     flexDirection: 'row',

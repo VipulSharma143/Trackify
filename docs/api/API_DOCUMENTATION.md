@@ -13,6 +13,7 @@
 | GET | `/api/health` | API process status: status, application name, version, UTC timestamp |
 | GET | `/api/health/database` | Database connectivity: status, provider name, UTC timestamp |
 | GET | `/api/system/info` | Application name, runtime, version, environment, API version |
+| GET | `/api/system/storage` | MongoDB readiness, latency (`latencyMs`), active collections, and sync-ready collection list |
 
 `/api/health` must stay `200` when the database is down; only `/api/health/database` reports database outage (`503`).
 
@@ -25,3 +26,4 @@ The mobile client and the backend DTOs use these JSON shapes (camelCase). They h
 - `GET /api/health` -> `{ status, applicationName, version, timestamp }`, HTTP 200. Status text `Healthy`/`ok` is shown as up.
 - `GET /api/health/database` -> `{ status, provider, timestamp }`; HTTP 200 when connected, HTTP 503 (with the same body shape, status e.g. `Unhealthy`) when not.
 - `GET /api/system/info` -> `{ applicationName, runtime, version, environment, apiVersion }`.
+- `GET /api/system/storage` -> `{ status, provider, databaseName, latencyMs, existingCollections, syncReadyCollections, timestamp }`; HTTP 200 when MongoDB is reachable, HTTP 503 when unavailable.

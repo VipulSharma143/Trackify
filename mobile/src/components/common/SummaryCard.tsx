@@ -1,12 +1,8 @@
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ViewStyle,
-} from 'react-native';
+import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { withAlpha } from '../../theme/colors';
 import { useTheme } from '../../theme/ThemeContext';
 import { AppIcon, type AppIconName } from './AppIcon';
+import { DepthSurface } from './DepthSurface';
 import { StatusDot } from './DotMatrix';
 
 type SummaryCardProps = {
@@ -26,14 +22,22 @@ export function SummaryCard({
   subtitle,
   icon,
   accentColor,
+  softBackground,
   onPress,
   style,
 }: SummaryCardProps): React.JSX.Element {
   const { colors, radius, spacing, typography } = useTheme();
   const tint = accentColor ?? colors.primary;
 
-  const content = (
-    <>
+  return (
+    <DepthSurface
+      onPress={onPress}
+      accessibilityLabel={`${title}: ${value}`}
+      elevated
+      depthLevel="md"
+      accentTint={tint}
+      style={[styles.card, ...(style ? [style] : [])]}
+    >
       <View style={[styles.topRow, { marginBottom: spacing.sm + 2 }]}>
         <View style={styles.labelRow}>
           <StatusDot color={tint} size={6} />
@@ -51,13 +55,14 @@ export function SummaryCard({
           style={[
             styles.iconCircle,
             {
-              backgroundColor: colors.surfaceMuted,
-              borderColor: colors.border,
+              backgroundColor: softBackground ?? withAlpha(tint, 0.14),
+              borderColor: withAlpha(tint, 0.35),
+              borderBottomWidth: 2,
               borderRadius: radius.pill,
             },
           ]}
         >
-          <AppIcon name={icon} size={13} color={colors.text} />
+          <AppIcon name={icon} size={13} color={tint} />
         </View>
       </View>
 
@@ -76,41 +81,12 @@ export function SummaryCard({
           {subtitle}
         </Text>
       ) : null}
-    </>
+    </DepthSurface>
   );
-
-  const cardStyle: ViewStyle[] = [
-    styles.card,
-    {
-      backgroundColor: colors.surface,
-      borderColor: colors.border,
-      borderRadius: radius.lg,
-      padding: spacing.md,
-    },
-    ...(style ? [style] : []),
-  ];
-
-  if (onPress) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        onPress={onPress}
-        style={({ pressed }) => [
-          ...cardStyle,
-          pressed ? styles.pressed : undefined,
-        ]}
-      >
-        {content}
-      </Pressable>
-    );
-  }
-
-  return <View style={cardStyle}>{content}</View>;
 }
 
 const styles = StyleSheet.create({
   card: {
-    borderWidth: 1,
     flex: 1,
     minWidth: 145,
   },
@@ -118,7 +94,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 6,
+    gap: 8,
   },
   labelRow: {
     flexDirection: 'row',
@@ -126,13 +102,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   iconCircle: {
-    width: 26,
-    height: 26,
+    width: 28,
+    height: 28,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  pressed: {
-    opacity: 0.85,
   },
 });

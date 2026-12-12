@@ -10,6 +10,20 @@ Release entries are generated from Conventional Commits by the release workflow 
 
 <!-- release-entries -->
 
+## [1.3.1] - 2026-12-12
+
+### New Features
+- **Nothing OS 5.0 Inspired 3D UI & Charts**: Sharpened Light/Dark color tokens (`#000000` OLED carbon & `#F6F6F4` matte paper), added `DotMatrixGlyph` corner badges and `DepthSurface` glass bevels with `perspective` + `rotateX` spring press physics across `AppCard`, `SummaryCard`, `AppButton`, `CircleIconButton`, `BottomNavigation`, and 3D isometric `InteractiveBarChart` bars.
+- **Explicit Apply Controls & Confirmation in Settings**: Added staged selection state, dedicated **Apply** buttons, inline `"Applied"` status pills, and confirmation toasts across Appearance & Themes, Currency & Regional, Notifications & Reminders, and Privacy & Security in `SettingsScreen`.
+- **C# ASP.NET Core & MongoDB Storage Foundation**: Added `MongoDiagnosticsService`, `IMongoDiagnosticsService`, `MongoStorageOverviewResponse`, and `GET /api/system/storage` in `backend/` (with matching `getStorageOverview` TypeScript client types/service) to expose live MongoDB connectivity, ping latency, and sync-ready collection schemas for future cloud sync.
+
+### Improvements
+- **Shared Component Optimization**: Extracted reusable `CircleIconButton` into `AppHeader.tsx` and unified `DashboardScreen` hero cards, update banners, alert pills, and quick action tiles on `DepthSurface` to eliminate duplicated card and button styling across screens.
+- **Zero Sample/Hardcoded Data**: Removed hardcoded preview demo members and prefilled bill numbers from `GroupRoadmapScreen` so every calculation and metric across the app reflects only user-entered values.
+
+### Bug Fixes
+- **Fixed Currency & Regional Settings Selection**: Fixed search token filtering (`matchesSection`), serialized `FinanceContext.updatePreferences` updates via `preferencesRef` to prevent race reverts, and added high-contrast active pill states with explicit `APPLY CURRENCY & REGIONAL` persistence so selections never disappear or fail silently.
+
 ## [1.2.4] - 2026-12-12
 
 ### New Features

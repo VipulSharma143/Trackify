@@ -1,4 +1,7 @@
+import { useRef } from 'react';
 import {
+  Animated,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -6,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { withAlpha } from '../../theme/colors';
 import { useTheme } from '../../theme/ThemeContext';
 import { AppIcon, type AppIconName } from '../common/AppIcon';
 import { StatusDot } from '../common/DotMatrix';
@@ -39,9 +43,29 @@ export function BottomNavigation({
   onSelectTab,
   onQuickAdd,
 }: BottomNavigationProps): React.JSX.Element {
-  const { colors, radius, typography, elevation } = useTheme();
+  const { colors, isDark, radius, typography, elevation } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const addPressAnim = useRef(new Animated.Value(0)).current;
+  const useNative = Platform.OS !== 'web';
+
+  const animateAdd = (toValue: number) => {
+    Animated.spring(addPressAnim, {
+      toValue,
+      friction: 6,
+      tension: 200,
+      useNativeDriver: useNative,
+    }).start();
+  };
+
+  const addScale = addPressAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 0.91],
+  });
+  const addTranslateY = addPressAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 2],
+  });
 
   const isCompact = width < 360;
   const isWide = width >= 600;
@@ -105,39 +129,57 @@ export function BottomNavigation({
       <View
         style={[
           styles.dock,
-          elevation('md'),
+          elevation('lg'),
           {
             backgroundColor: colors.tabBar,
             borderColor: colors.tabBarBorder,
+            borderBottomColor: colors.borderStrong,
+            borderBottomWidth: 3,
             borderRadius: radius.pill,
           },
         ]}
       >
         {LEFT_TABS.map(renderTab)}
 
-        {/* Exact center column for the Quick-Add button */}
+        {/* Exact center column for the raised 3D Quick-Add button */}
         <View style={styles.centerSlot}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add transaction"
             onPress={onQuickAdd}
-            style={({ pressed }) => [
-              styles.addButton,
-              {
-                width: addBtnSize,
-                height: addBtnSize,
-                backgroundColor: colors.primary,
-                borderRadius: radius.pill,
-                opacity: pressed ? 0.85 : 1,
-              },
-            ]}
+            onPressIn={() => animateAdd(1)}
+            onPressOut={() => animateAdd(0)}
           >
-            <AppIcon
-              name="plus"
-              size={plusIconSize}
-              color={colors.onPrimary}
-              strokeWidth={2.2}
-            />
+            <Animated.View
+              style={[
+                styles.addButton,
+                elevation('md'),
+                {
+                  width: addBtnSize,
+                  height: addBtnSize,
+                  backgroundColor: colors.primary,
+                  borderRadius: radius.pill,
+                  borderWidth: 1,
+                  borderTopColor: withAlpha('#FFFFFF', 0.35),
+                  borderColor: colors.primary,
+                  borderBottomColor: isDark
+                    ? withAlpha('#000000', 0.5)
+                    : withAlpha('#000000', 0.3),
+                  borderBottomWidth: 3,
+                  transform: [
+                    { scale: addScale },
+                    { translateY: addTranslateY },
+                  ],
+                },
+              ]}
+            >
+              <AppIcon
+                name="plus"
+                size={plusIconSize}
+                color={colors.onPrimary}
+                strokeWidth={2.2}
+              />
+            </Animated.View>
           </Pressable>
         </View>
 

@@ -8,8 +8,10 @@ import {
 import { InteractiveBarChart } from '../components/charts/InteractiveBarChart';
 import { AppButton } from '../components/common/AppButton';
 import { AppCard } from '../components/common/AppCard';
+import { CircleIconButton } from '../components/common/AppHeader';
 import { AppIcon, type AppIconName } from '../components/common/AppIcon';
 import { DashboardCustomizerSheet } from '../components/common/DashboardCustomizerSheet';
+import { DepthSurface } from '../components/common/DepthSurface';
 import {
   DotMatrixDivider,
   DotMatrixProgress,
@@ -337,8 +339,13 @@ export function DashboardScreen({
               })}
             </View>
 
-            <Pressable
-              accessibilityRole="button"
+            <DepthSurface
+              depthLevel="hero"
+              elevated
+              showGlyph
+              accentTint={colors.primary}
+              padding={spacing.lg}
+              style={{ marginBottom: spacing.sm + 4 }}
               onPress={() =>
                 openBreakdown(
                   'Total Spent',
@@ -349,17 +356,6 @@ export function DashboardScreen({
                   periodExpenseTxs,
                 )
               }
-              style={({ pressed }) => [
-                styles.heroCard,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  borderRadius: radius.xl,
-                  padding: spacing.lg,
-                  marginBottom: spacing.sm + 4,
-                  opacity: pressed ? 0.92 : 1,
-                },
-              ]}
             >
               <View style={styles.heroTop}>
                 <View style={styles.heroTitleGroup}>
@@ -473,7 +469,7 @@ export function DashboardScreen({
                   />
                 </View>
               </View>
-            </Pressable>
+            </DepthSurface>
 
             <View style={[styles.gridRow, { marginBottom: spacing.sm + 4 }]}>
               <SummaryCard
@@ -542,35 +538,32 @@ export function DashboardScreen({
             style={[styles.moduleStrip, { marginBottom: spacing.sm + 4 }]}
           >
             {quickModuleButtons.map(btn => (
-              <Pressable
-                key={btn.label}
-                accessibilityRole="button"
-                onPress={btn.onPress}
-                style={({ pressed }) => [
-                  styles.modulePill,
-                  {
-                    backgroundColor: colors.surface,
-                    borderColor: colors.border,
-                    borderRadius: radius.md,
-                    opacity: pressed ? 0.78 : 1,
-                  },
-                ]}
-              >
-                <AppIcon name={btn.icon} size={16} color={colors.primary} />
-                <Text style={[typography.micro, { color: colors.text }]}>
-                  {btn.label}
-                </Text>
-                {btn.badge ? (
-                  <Text
-                    style={[
-                      typography.micro,
-                      { color: colors.primary, fontSize: 10 },
-                    ]}
-                  >
-                    {btn.badge}
+              <View key={btn.label} style={styles.moduleCol}>
+                <DepthSurface
+                  depthLevel="sm"
+                  elevated
+                  borderRadius={radius.md}
+                  padding={10}
+                  accessibilityLabel={btn.label}
+                  onPress={btn.onPress}
+                  style={styles.modulePill}
+                >
+                  <AppIcon name={btn.icon} size={16} color={colors.primary} />
+                  <Text style={[typography.micro, { color: colors.text }]}>
+                    {btn.label}
                   </Text>
-                ) : null}
-              </Pressable>
+                  {btn.badge ? (
+                    <Text
+                      style={[
+                        typography.micro,
+                        { color: colors.primary, fontSize: 10 },
+                      ]}
+                    >
+                      {btn.badge}
+                    </Text>
+                  ) : null}
+                </DepthSurface>
+              </View>
             ))}
           </View>
         );
@@ -995,71 +988,31 @@ export function DashboardScreen({
           tagline="PERSONAL WORKSPACE"
         />
         <View style={styles.headerActions}>
-          <Pressable
-            accessibilityRole="button"
+          <CircleIconButton
+            icon="search"
             accessibilityLabel="Global Search"
+            size={34}
             onPress={onOpenGlobalSearch}
-            style={[
-              styles.iconCircleBtn,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderRadius: radius.pill,
-              },
-            ]}
-          >
-            <AppIcon name="search" size={15} color={colors.text} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
+          />
+          <CircleIconButton
+            icon="sliders"
             accessibilityLabel="Customize Dashboard Widgets"
+            size={34}
             onPress={() => setCustomizerOpen(true)}
-            style={[
-              styles.iconCircleBtn,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderRadius: radius.pill,
-              },
-            ]}
-          >
-            <AppIcon name="sliders" size={15} color={colors.text} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
+          />
+          <CircleIconButton
+            icon="bell"
             accessibilityLabel={`Alerts (${totalAlertsCount})`}
+            size={34}
+            badgeDot={totalAlertsCount > 0}
             onPress={onOpenReminders}
-            style={[
-              styles.iconCircleBtn,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderRadius: radius.pill,
-              },
-            ]}
-          >
-            <AppIcon name="bell" size={15} color={colors.text} />
-            {totalAlertsCount > 0 ? (
-              <View
-                style={[styles.bellDot, { backgroundColor: colors.primary }]}
-              />
-            ) : null}
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
+          />
+          <CircleIconButton
+            icon="settings"
             accessibilityLabel="Open settings"
+            size={34}
             onPress={onOpenSettings}
-            style={[
-              styles.iconCircleBtn,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderRadius: radius.pill,
-              },
-            ]}
-          >
-            <AppIcon name="settings" size={15} color={colors.text} />
-          </Pressable>
+          />
         </View>
       </View>
 
@@ -1068,85 +1021,80 @@ export function DashboardScreen({
       (otaState.status === 'available' ||
         otaState.status === 'downloading' ||
         otaState.status === 'ready') ? (
-        <Pressable
-          accessibilityRole="button"
+        <DepthSurface
           accessibilityLabel={`Open App Updates for version ${otaState.availableManifest.otaVersion}`}
           onPress={onOpenUpdates}
-          style={[
-            styles.updateBanner,
-            {
-              backgroundColor: colors.surfaceElevated,
-              borderColor: colors.primary,
-              borderRadius: radius.lg,
-              padding: spacing.sm + 4,
-              marginBottom: spacing.sm + 4,
-            },
-          ]}
+          depthLevel="md"
+          elevated
+          showGlyph
+          accentTint={colors.primary}
+          borderRadius={radius.lg}
+          padding={spacing.sm + 4}
+          style={{ marginBottom: spacing.sm + 4 }}
         >
-          <View
-            style={[
-              styles.updateIconWrap,
-              {
-                backgroundColor: colors.primarySoft,
-                borderRadius: radius.md,
-              },
-            ]}
-          >
-            <AppIcon name="cloud-download" size={18} color={colors.primary} />
-          </View>
-          <View style={{ flex: 1, marginLeft: spacing.sm + 2 }}>
-            <View style={styles.updateTitleRow}>
-              <Text style={[typography.label, { color: colors.text }]}>
+          <View style={styles.bannerRow}>
+            <View
+              style={[
+                styles.updateIconWrap,
+                {
+                  backgroundColor: colors.primarySoft,
+                  borderRadius: radius.md,
+                },
+              ]}
+            >
+              <AppIcon name="cloud-download" size={18} color={colors.primary} />
+            </View>
+            <View style={{ flex: 1, marginLeft: spacing.sm + 2 }}>
+              <View style={styles.updateTitleRow}>
+                <Text style={[typography.label, { color: colors.text }]}>
+                  {otaState.status === 'ready'
+                    ? 'Update Ready to Apply'
+                    : otaState.status === 'downloading'
+                    ? `Downloading v${otaState.availableManifest.otaVersion}`
+                    : `New Update Available · v${otaState.availableManifest.otaVersion}`}
+                </Text>
+              </View>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>
                 {otaState.status === 'ready'
-                  ? 'Update Ready to Apply'
+                  ? 'Tap to open App Updates and restart Avora.'
                   : otaState.status === 'downloading'
-                  ? `Downloading v${otaState.availableManifest.otaVersion}`
-                  : `New Update Available · v${otaState.availableManifest.otaVersion}`}
+                  ? `${Math.round(
+                      otaState.downloadProgress * 100,
+                    )}% downloaded — tap to view progress.`
+                  : otaState.availableManifest.updateKind === 'apk'
+                  ? 'Tap to open App Updates and download the new APK.'
+                  : 'Tap to review changelog and install inside App Updates.'}
               </Text>
             </View>
-            <Text style={[typography.caption, { color: colors.textMuted }]}>
-              {otaState.status === 'ready'
-                ? 'Tap to open App Updates and restart Avora.'
-                : otaState.status === 'downloading'
-                ? `${Math.round(
-                    otaState.downloadProgress * 100,
-                  )}% downloaded — tap to view progress.`
-                : otaState.availableManifest.updateKind === 'apk'
-                ? 'Tap to open App Updates and download the new APK.'
-                : 'Tap to review changelog and install inside App Updates.'}
-            </Text>
+            <AppIcon name="chevron-right" size={16} color={colors.primary} />
           </View>
-          <AppIcon name="chevron-right" size={16} color={colors.primary} />
-        </Pressable>
+        </DepthSurface>
       ) : null}
 
       {/* Alert Pill */}
       {alerts.length > 0 ? (
-        <Pressable
-          accessibilityRole="button"
+        <DepthSurface
+          accessibilityLabel={alerts[0].title}
           onPress={onOpenReminders}
-          style={[
-            styles.alertStrip,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.primary,
-              borderRadius: radius.md,
-              padding: spacing.sm + 4,
-              marginBottom: spacing.sm + 4,
-            },
-          ]}
+          depthLevel="sm"
+          accentTint={colors.primary}
+          borderRadius={radius.md}
+          padding={spacing.sm + 4}
+          style={{ marginBottom: spacing.sm + 4 }}
         >
-          <StatusDot color={colors.primary} size={8} />
-          <View style={{ flex: 1, marginLeft: spacing.sm }}>
-            <Text style={[typography.label, { color: colors.text }]}>
-              {alerts[0].title}
-            </Text>
-            <Text style={[typography.caption, { color: colors.textMuted }]}>
-              {alerts[0].message}
-            </Text>
+          <View style={styles.bannerRow}>
+            <StatusDot color={colors.primary} size={8} />
+            <View style={{ flex: 1, marginLeft: spacing.sm }}>
+              <Text style={[typography.label, { color: colors.text }]}>
+                {alerts[0].title}
+              </Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>
+                {alerts[0].message}
+              </Text>
+            </View>
+            <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
           </View>
-          <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
-        </Pressable>
+        </DepthSurface>
       ) : null}
 
       {widgetOrder.map(w => (w.visible ? renderWidget(w.id) : null))}
@@ -1183,31 +1131,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  iconCircleBtn: {
-    width: 34,
-    height: 34,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  bellDot: {
-    position: 'absolute',
-    top: 7,
-    right: 7,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  alertStrip: {
+  bannerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-  },
-  updateBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1.25,
   },
   updateIconWrap: {
     width: 36,
@@ -1233,11 +1159,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 6,
   },
-  modulePill: {
+  moduleCol: {
     flex: 1,
-    borderWidth: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 4,
+  },
+  modulePill: {
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
@@ -1251,9 +1176,6 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  heroCard: {
-    borderWidth: 1,
   },
   heroTop: {
     flexDirection: 'row',

@@ -1,4 +1,5 @@
 import { StyleSheet, View } from 'react-native';
+import { withAlpha } from '../../theme/colors';
 import { useTheme } from '../../theme/ThemeContext';
 
 type DotMatrixProgressProps = {
@@ -59,6 +60,46 @@ export function DotMatrixDivider(): React.JSX.Element {
   );
 }
 
+/**
+ * Subtle Nothing OS 5.0 3x2 micro dot-matrix glyph accent for elevated panels.
+ */
+export function DotMatrixGlyph({
+  color,
+  rows = 2,
+  cols = 4,
+}: {
+  color?: string;
+  rows?: number;
+  cols?: number;
+}): React.JSX.Element {
+  const { colors } = useTheme();
+  const dotColor = color ?? colors.primary;
+  return (
+    <View style={styles.glyphWrap} pointerEvents="none">
+      {Array.from({ length: rows }).map((_, rIdx) => (
+        <View key={rIdx} style={styles.glyphRow}>
+          {Array.from({ length: cols }).map((__, cIdx) => {
+            const lit = (rIdx + cIdx) % 2 === 0;
+            return (
+              <View
+                key={cIdx}
+                style={{
+                  width: 3,
+                  height: 3,
+                  borderRadius: 1.5,
+                  backgroundColor: lit
+                    ? withAlpha(dotColor, 0.72)
+                    : colors.dotInactive,
+                }}
+              />
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 export function StatusDot({
   color,
   size = 7,
@@ -98,5 +139,12 @@ const styles = StyleSheet.create({
     width: 3,
     height: 3,
     borderRadius: 1.5,
+  },
+  glyphWrap: {
+    gap: 3,
+  },
+  glyphRow: {
+    flexDirection: 'row',
+    gap: 3,
   },
 });
