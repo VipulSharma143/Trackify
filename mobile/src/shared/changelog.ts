@@ -15,10 +15,46 @@ export type ChangelogEntry = {
   categories: ChangelogCategories;
 };
 
-export const SYNCED_VERSION = '1.2.1';
-export const SYNCED_BUILD_NUMBER = 10201;
+export const SYNCED_VERSION = '1.2.3';
+export const SYNCED_BUILD_NUMBER = 10203;
 
 export const CHANGELOG_ENTRIES: ReadonlyArray<ChangelogEntry> = [
+  {
+    version: '1.2.3',
+    date: '2026-12-12',
+    releaseType: 'beta',
+    highlights: [
+      '**Automatic GitHub OTA & APK Fallback Updates**: Upgraded **Settings → App Updates** (`otaConfig.ts`, `otaUpdate.service.ts`, `otaUpdate.service.web.ts`, `UpdatesScreen.tsx`) to inspect both the GitHub Release OTA manifest (`ota-manifest.json` and `ota-releases/manifest.json`) and the GitHub Releases API (`releases/latest`) so newer releases always appear automatically inside Avora.',
+      "**One-Tap Release APK Prompt for Native Changes**: Added `updateKind` (`'ota'` vs `'apk'`) detection in `LifeContext` and `UpdatesScreen` so releases requiring native Android updates switch cleanly to **Download App Update (APK)** while JS/UI updates continue applying in-app without reinstalling an APK.",
+      '**Automated Release OTA Bundle Publishing**: Updated `.github/workflows/release.yml` and `scripts/publish-ota.mjs` to generate and attach `ota-manifest.json` and `index.android.bundle` (with `OTA_RUNTIME_VERSION` and SHA-256 verification) alongside `avora-$TAG.apk` on every GitHub Release.',
+      '**Private Release Keystore Signing Support**: Added optional `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` secret handling in `build.gradle`, `scripts/build-android-release.sh`, and CI workflows with automatic cleanup and safe `debug.keystore` fallback.',
+      '**Cross-Version OTA Compatibility Guard**: Added `BuildConfig.OTA_RUNTIME_VERSION`, `apkVersionCode` validation in `TrackifyOtaStore.java`, and redirect-following HTTPS downloads (supporting GitHub CDN redirects) in `TrackifyOtaModule.java` so compatible APKs receive seamless OTA updates without stale bundle overrides.',
+      '**Permission-Safe Tactile Feedback**: Enhanced `haptics.ts` to verify Android `VIBRATE` permission status via `PermissionsAndroid.check` before calling `Vibration.vibrate`, protecting both native APK installs and older APK shells updated over OTA.',
+      '**Fixed App Lock PIN Entry Crash (`SecurityException`)**: Added `<uses-permission android:name="android.permission.VIBRATE" />` to `mobile/android/app/src/main/AndroidManifest.xml` and permission-gated `triggerSelectionHaptic` / `triggerSuccessHaptic` so tapping digits on `AppLockScreen` (as well as actions in `DashboardScreen`, `TasksScreen`, `HabitsScreen`, and `GoalsScreen`) never throws `Neither current process has android.permission.VIBRATE` on React Native Bridgeless mode.',
+      '**Fixed Silent `404` Update Misses**: Resolved the bug where Check for Updates reported `"You\'re already on the latest version."` whenever no branch manifest existed instead of falling back to published GitHub Releases.',
+      '**Signed Release Isolation & Bundle Integrity**: Preserved strict SHA-256 checksum validation across redirected bundle downloads and ensured temporary decoded CI keystores are stripped immediately on exit (`trap rm`).',
+    ],
+    categories: {
+      newFeatures: [
+        '**Automatic GitHub OTA & APK Fallback Updates**: Upgraded **Settings → App Updates** (`otaConfig.ts`, `otaUpdate.service.ts`, `otaUpdate.service.web.ts`, `UpdatesScreen.tsx`) to inspect both the GitHub Release OTA manifest (`ota-manifest.json` and `ota-releases/manifest.json`) and the GitHub Releases API (`releases/latest`) so newer releases always appear automatically inside Avora.',
+        "**One-Tap Release APK Prompt for Native Changes**: Added `updateKind` (`'ota'` vs `'apk'`) detection in `LifeContext` and `UpdatesScreen` so releases requiring native Android updates switch cleanly to **Download App Update (APK)** while JS/UI updates continue applying in-app without reinstalling an APK.",
+        '**Automated Release OTA Bundle Publishing**: Updated `.github/workflows/release.yml` and `scripts/publish-ota.mjs` to generate and attach `ota-manifest.json` and `index.android.bundle` (with `OTA_RUNTIME_VERSION` and SHA-256 verification) alongside `avora-$TAG.apk` on every GitHub Release.',
+        '**Private Release Keystore Signing Support**: Added optional `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` secret handling in `build.gradle`, `scripts/build-android-release.sh`, and CI workflows with automatic cleanup and safe `debug.keystore` fallback.',
+      ],
+      improvements: [
+        '**Cross-Version OTA Compatibility Guard**: Added `BuildConfig.OTA_RUNTIME_VERSION`, `apkVersionCode` validation in `TrackifyOtaStore.java`, and redirect-following HTTPS downloads (supporting GitHub CDN redirects) in `TrackifyOtaModule.java` so compatible APKs receive seamless OTA updates without stale bundle overrides.',
+        '**Permission-Safe Tactile Feedback**: Enhanced `haptics.ts` to verify Android `VIBRATE` permission status via `PermissionsAndroid.check` before calling `Vibration.vibrate`, protecting both native APK installs and older APK shells updated over OTA.',
+      ],
+      bugFixes: [
+        '**Fixed App Lock PIN Entry Crash (`SecurityException`)**: Added `<uses-permission android:name="android.permission.VIBRATE" />` to `mobile/android/app/src/main/AndroidManifest.xml` and permission-gated `triggerSelectionHaptic` / `triggerSuccessHaptic` so tapping digits on `AppLockScreen` (as well as actions in `DashboardScreen`, `TasksScreen`, `HabitsScreen`, and `GoalsScreen`) never throws `Neither current process has android.permission.VIBRATE` on React Native Bridgeless mode.',
+        '**Fixed Silent `404` Update Misses**: Resolved the bug where Check for Updates reported `"You\'re already on the latest version."` whenever no branch manifest existed instead of falling back to published GitHub Releases.',
+      ],
+      security: [
+        '**Signed Release Isolation & Bundle Integrity**: Preserved strict SHA-256 checksum validation across redirected bundle downloads and ensured temporary decoded CI keystores are stripped immediately on exit (`trap rm`).',
+      ],
+      performance: [],
+    },
+  },
   {
     version: '1.2.1',
     date: '2026-12-12',

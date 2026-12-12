@@ -1,6 +1,6 @@
 {
   "name": "trackify-mobile",
-  "version": "1.2.1",
+  "version": "1.2.3",
   "private": true,
   "scripts": {
     "dev": "vite --config web/vite.config.ts",

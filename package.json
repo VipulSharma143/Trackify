@@ -1,6 +1,6 @@
 {
   "name": "trackify",
-  "version": "1.2.1",
+  "version": "1.2.3",
   "private": true,
   "description": "Monorepo root: convenience scripts only. Dependencies live in mobile/.",
   "scripts": {

@@ -1,3 +1,8 @@
+import { PermissionsAndroid, Platform, Vibration } from 'react-native';
+import {
+  __resetHapticsPermissionCacheForTest,
+  triggerSelectionHaptic,
+} from '../src/utils/haptics';
 import {
   GITHUB_OTA_MANIFEST_URL,
   GITHUB_REPO_MANIFEST_URL,
@@ -335,4 +340,38 @@ test('OTA manifest compatibility and SHA-256 PIN verification behave determinist
   const secret = await createPinHash('2580');
   expect(await verifyPinHash('2580', secret.salt, secret.hash)).toBe(true);
   expect(await verifyPinHash('0000', secret.salt, secret.hash)).toBe(false);
+});
+
+test('Android haptics never invoke Vibration.vibrate without VIBRATE permission', async () => {
+  const originalOs = Platform.OS;
+  Object.defineProperty(Platform, 'OS', {
+    value: 'android',
+    configurable: true,
+  });
+  const vibrateSpy = jest
+    .spyOn(Vibration, 'vibrate')
+    .mockImplementation(() => undefined);
+  const checkSpy = jest
+    .spyOn(PermissionsAndroid, 'check')
+    .mockResolvedValue(false);
+
+  try {
+    __resetHapticsPermissionCacheForTest();
+    triggerSelectionHaptic();
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(vibrateSpy).not.toHaveBeenCalled();
+
+    __resetHapticsPermissionCacheForTest();
+    checkSpy.mockResolvedValue(true);
+    triggerSelectionHaptic();
+    await new Promise(resolve => setTimeout(resolve, 10));
+    expect(vibrateSpy).toHaveBeenCalledWith(10);
+  } finally {
+    vibrateSpy.mockRestore();
+    checkSpy.mockRestore();
+    Object.defineProperty(Platform, 'OS', {
+      value: originalOs,
+      configurable: true,
+    });
+  }
 });
