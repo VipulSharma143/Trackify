@@ -149,7 +149,7 @@ export function AppHeader({
             ) : null}
           </View>
         </View>
-        {rightSlot ? <View>{rightSlot}</View> : null}
+        {rightSlot ? <View style={styles.rightSlot}>{rightSlot}</View> : null}
       </View>
     </View>
   );
@@ -169,6 +169,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
+  },
+  rightSlot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
   },
   circleBtn: {
     borderWidth: 1,
@@ -186,6 +192,7 @@ const styles = StyleSheet.create({
   },
   titleBlock: {
     flex: 1,
+    minWidth: 0,
   },
   titleRow: {
     flexDirection: 'row',

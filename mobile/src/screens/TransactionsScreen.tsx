@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppButton } from '../components/common/AppButton';
-import { AppHeader } from '../components/common/AppHeader';
+import { AppHeader, CircleIconButton } from '../components/common/AppHeader';
 import { AppIcon } from '../components/common/AppIcon';
 import { EmptyState } from '../components/common/EmptyState';
 import { SearchBar } from '../components/common/SearchBar';
@@ -102,21 +102,12 @@ export function TransactionsScreen({
               size="sm"
               onPress={onOpenAddTransaction}
             />
-            <Pressable
-              accessibilityRole="button"
+            <CircleIconButton
+              icon="settings"
               accessibilityLabel="Open settings"
+              size={36}
               onPress={onOpenSettings}
-              style={[
-                styles.settingsBtn,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  borderRadius: radius.pill,
-                },
-              ]}
-            >
-              <AppIcon name="settings" size={15} color={colors.text} />
-            </Pressable>
+            />
           </View>
         }
       />
@@ -288,13 +279,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  settingsBtn: {
-    width: 36,
-    height: 36,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   searchRow: {
     flexDirection: 'row',

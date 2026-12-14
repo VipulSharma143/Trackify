@@ -189,11 +189,22 @@ export function TasksScreen({ navigation }: Props): React.JSX.Element {
             ]}
           >
             <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
               style={[typography.amountRow, { color: k.tone, fontSize: 16 }]}
             >
               {k.value}
             </Text>
-            <Text style={[typography.micro, { color: colors.textMuted }]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+              style={[
+                typography.micro,
+                { color: colors.textMuted, marginTop: 2 },
+              ]}
+            >
               {k.label}
             </Text>
           </View>
@@ -607,9 +618,12 @@ const styles = StyleSheet.create({
   kpiRow: { flexDirection: 'row', gap: 8 },
   kpiCell: {
     flex: 1,
+    minHeight: 62,
     borderWidth: 1,
+    paddingHorizontal: 6,
     paddingVertical: 10,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   tabsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {

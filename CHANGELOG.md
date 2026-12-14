@@ -10,6 +10,26 @@ Release entries are generated from Conventional Commits by the release workflow 
 
 <!-- release-entries -->
 
+## [1.3.2] - 2026-12-14
+
+### New Features
+- **Google Account Sign-In & Single-User MongoDB Cloud Sync**: Added Google OAuth sign-in (`POST /api/auth/google`, `GET /api/auth/me`, Android PKCE deep-link `com.example.myapp:/oauth2redirect` + Web OAuth) fetching verified `email`, `name`, and `pictureUrl` into MongoDB `users`, plus single-user workspace sync (`GET/PUT /api/sync/snapshot` into `user_workspaces`), `AuthContext`, and consumer `AccountScreen` with profile photo display and deterministic timestamp-based cloud merge.
+- **Automatic Backend Google Client-ID Discovery**: Added `GET /api/auth/config` (`GoogleAuthConfigResponse`) and `resolveGoogleClientId` across Android and Web auth services plus `EnvironmentExtensions.AddLocalEnvFile` so `.env` (`GoogleAuth__ClientIds__0`) configures Google sign-in automatically without exposing secrets or requiring source edits.
+- **Redesigned Home Dashboard & Shared Section System**: Added reusable `SectionHeader`, upgraded `DashboardScreen` with a compact brand/workspace bar + **Customize** pill, a symmetrical **2×2 Today's Snapshot** bento grid, a **3×2 Life Hub** module grid, a clean period stepper pill, single-card `ChartContainer` on `DepthSurface`, and clean pill links (`ALL`, `MANAGE`, `HABITS`, `CALENDAR`, `GOALS`, `LOG`).
+- **Unified Build & Launch Script**: Added `scripts/build-and-run.sh` to build and run the C# backend API alongside the Web preview (`--no-api` / `--android` supported), backed by `.env.example`.
+
+### Improvements
+- **Instant Theme & Switch Application in Settings**: Tapping `SYSTEM`, `LIGHT`, `DARK`, accent swatches, or typing a valid 6-digit custom hex colour in **Appearance & Themes** now applies immediately without extra confirmation buttons, switches in **Notifications & Reminders** and **Privacy & Security** save immediately, and **Currency & Regional** retains its explicit **Apply** button.
+- **Consistent Multi-Screen UI & Flex Alignment**: Unified top-right settings controls across `TransactionsScreen`, `AnalyticsScreen`, and `BudgetsScreen` with `CircleIconButton`; added `containerStyle` forwarding on `DepthSurface` so `SummaryCard` and grid tiles align equally; refined `TasksScreen` KPI cells, `HabitsScreen` 7-day dots, `TransactionItem` truncation, and `AppCard`/`EmptyState` spacing.
+- **Clean Consumer Account Copy**: Removed technical backend URL/port setup wording from `AccountScreen` so everyday users see straightforward sign-in and cloud backup controls.
+
+### Bug Fixes
+- **Fixed Calendar & Date Picker Grid Alignment**: Updated `CalendarScreen` and `DatePicker` to render dates inside strict 7-column `weekRows` (`flex: 1`) with centered day headers, a **TODAY** quick-jump pill, and full-height vertical agenda bars so numbers and labels never wrap or sink vertically.
+- **Fixed Web Preview Crash (`global is not defined`)**: Added safe `global` browser polyfill in `mobile/web/index.html` and `mobile/web/vite.config.ts`.
+
+### Security
+- **Signed Bearer Session & Token Validation**: Added HMAC-SHA256 session tokens (`SessionTokenService`), server-side Google token verification (`GoogleTokenVerifier`), and explicit CORS origin handling while keeping `.env` secrets isolated on the backend.
+
 ## [1.3.1] - 2026-12-12
 
 ### New Features

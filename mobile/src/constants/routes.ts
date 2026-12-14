@@ -23,4 +23,5 @@ export const routePaths: Record<keyof RootStackParamList, string> = {
   Updates: 'updates',
   WhatsNew: 'whats-new',
   Backup: 'backup',
+  Account: 'account',
 };

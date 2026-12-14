@@ -73,6 +73,7 @@ export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
             onOpenGoals={() => navigation.navigate('Goals')}
             onOpenGlobalSearch={() => navigation.navigate('GlobalSearch')}
             onOpenUpdates={() => navigation.navigate('Updates')}
+            onOpenAccount={() => navigation.navigate('Account')}
           />
         ) : null}
 

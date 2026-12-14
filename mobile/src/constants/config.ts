@@ -13,3 +13,6 @@ export const API_BASE_URL = `http://${
 }:${API_PORT}`;
 
 export const REQUEST_TIMEOUT_MS = 8000;
+
+/** Optional Google OAuth Client ID (public identifier; never put client secrets here). */
+export const GOOGLE_OAUTH_CLIENT_ID = '';

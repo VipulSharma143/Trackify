@@ -9,7 +9,7 @@ import { InteractiveBarChart } from '../components/charts/InteractiveBarChart';
 import { InteractiveDonutChart } from '../components/charts/InteractiveDonutChart';
 import { InteractiveLineChart } from '../components/charts/InteractiveLineChart';
 import { AppCard } from '../components/common/AppCard';
-import { AppHeader } from '../components/common/AppHeader';
+import { AppHeader, CircleIconButton } from '../components/common/AppHeader';
 import { AppIcon } from '../components/common/AppIcon';
 import { DotMatrixProgress } from '../components/common/DotMatrix';
 import { EmptyState } from '../components/common/EmptyState';
@@ -216,21 +216,12 @@ export function AnalyticsScreen({
           title="Analytics"
           subtitle="INTERACTIVE TELEMETRY"
           rightSlot={
-            <Pressable
-              accessibilityRole="button"
+            <CircleIconButton
+              icon="settings"
               accessibilityLabel="Open settings"
+              size={36}
               onPress={onOpenSettings}
-              style={[
-                styles.settingsBtn,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  borderRadius: radius.pill,
-                },
-              ]}
-            >
-              <AppIcon name="settings" size={15} color={colors.text} />
-            </Pressable>
+            />
           }
         />
         <EmptyState
@@ -254,21 +245,12 @@ export function AnalyticsScreen({
         title="Analytics"
         subtitle="TAP ANY ELEMENT TO INSPECT"
         rightSlot={
-          <Pressable
-            accessibilityRole="button"
+          <CircleIconButton
+            icon="settings"
             accessibilityLabel="Open settings"
+            size={36}
             onPress={onOpenSettings}
-            style={[
-              styles.settingsBtn,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-                borderRadius: radius.pill,
-              },
-            ]}
-          >
-            <AppIcon name="settings" size={15} color={colors.text} />
-          </Pressable>
+          />
         }
       />
 
@@ -861,13 +843,6 @@ export function AnalyticsScreen({
 }
 
 const styles = StyleSheet.create({
-  settingsBtn: {
-    width: 36,
-    height: 36,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   sectionRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -896,6 +871,7 @@ const styles = StyleSheet.create({
   },
   periodCenter: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
   },
   arrowBox: {

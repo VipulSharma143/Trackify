@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './src/components/common/ErrorBoundary';
+import { AuthProvider } from './src/context/AuthContext';
 import { FinanceProvider, useFinance } from './src/context/FinanceContext';
 import { LifeProvider } from './src/context/LifeContext';
 import { ToastProvider } from './src/context/ToastContext';
@@ -79,7 +80,9 @@ export default function App(): React.JSX.Element {
           <ToastProvider>
             <FinanceProvider>
               <LifeProvider>
-                <AppRoot />
+                <AuthProvider>
+                  <AppRoot />
+                </AuthProvider>
               </LifeProvider>
             </FinanceProvider>
           </ToastProvider>

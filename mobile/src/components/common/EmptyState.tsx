@@ -26,9 +26,10 @@ export function EmptyState({
         styles.container,
         {
           backgroundColor: colors.surface,
-          borderColor: colors.border,
+          borderColor: colors.borderStrong,
           borderRadius: radius.lg,
-          padding: spacing.lg,
+          paddingHorizontal: spacing.lg,
+          paddingVertical: spacing.xl - 4,
         },
       ]}
     >
@@ -36,13 +37,13 @@ export function EmptyState({
         style={[
           styles.iconCircle,
           {
-            backgroundColor: colors.surfaceMuted,
-            borderColor: colors.borderStrong,
-            marginBottom: spacing.md,
+            backgroundColor: colors.primarySoft,
+            borderColor: colors.primary,
+            marginBottom: spacing.sm + 4,
           },
         ]}
       >
-        <AppIcon name={icon} size={24} color={colors.primary} />
+        <AppIcon name={icon} size={22} color={colors.primary} />
       </View>
       <Text
         style={[
@@ -59,6 +60,7 @@ export function EmptyState({
           styles.centerText,
           {
             color: colors.textMuted,
+            maxWidth: 280,
             marginBottom: actionLabel ? spacing.md : 0,
           },
         ]}
@@ -80,9 +82,9 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
   },
   iconCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

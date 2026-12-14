@@ -21,7 +21,10 @@ export default defineConfig({
     alias: { 'react-native': 'react-native-web' },
     extensions,
   },
-  define: { __DEV__: JSON.stringify(process.env.NODE_ENV !== 'production') },
+  define: {
+    __DEV__: JSON.stringify(process.env.NODE_ENV !== 'production'),
+    global: 'globalThis',
+  },
   optimizeDeps: {
     esbuildOptions: { resolveExtensions: extensions, loader: { '.js': 'jsx' } },
   },

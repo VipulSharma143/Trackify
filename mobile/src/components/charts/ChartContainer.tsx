@@ -2,6 +2,8 @@ import type { PropsWithChildren } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
 import { AppIcon } from '../common/AppIcon';
+import { DepthSurface } from '../common/DepthSurface';
+import { StatusDot } from '../common/DotMatrix';
 
 export type LegendItem = {
   label: string;
@@ -31,28 +33,32 @@ export function ChartContainer({
   const { colors, radius, spacing, typography } = useTheme();
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
-          borderRadius: radius.lg,
-          padding: spacing.md,
-          marginBottom: spacing.sm + 4,
-        },
-      ]}
+    <DepthSurface
+      depthLevel="md"
+      elevated
+      padding={spacing.md}
+      style={{ marginBottom: spacing.md }}
     >
       <View style={[styles.headerRow, { marginBottom: spacing.sm }]}>
         <View style={styles.titleCol}>
-          <Text style={[typography.label, { color: colors.text }]}>
-            {title}
-          </Text>
+          <View style={styles.titleRow}>
+            <StatusDot color={colors.primary} size={6} />
+            <Text
+              numberOfLines={1}
+              style={[
+                typography.label,
+                { color: colors.text, marginLeft: 7, flexShrink: 1 },
+              ]}
+            >
+              {title}
+            </Text>
+          </View>
           {subtitle ? (
             <Text
+              numberOfLines={2}
               style={[
                 typography.caption,
-                { color: colors.textMuted, marginTop: 2 },
+                { color: colors.textMuted, marginTop: 3 },
               ]}
             >
               {subtitle}
@@ -137,22 +143,24 @@ export function ChartContainer({
           ))}
         </View>
       ) : null}
-    </View>
+    </DepthSurface>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1,
-  },
   headerRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
   },
   titleCol: {
     flex: 1,
+    minWidth: 0,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   iconBtn: {
     width: 32,

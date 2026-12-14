@@ -1,6 +1,6 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { AppButton } from '../components/common/AppButton';
 import { AppCard } from '../components/common/AppCard';
 import { AppHeader } from '../components/common/AppHeader';
@@ -11,6 +11,7 @@ import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { InputField } from '../components/common/InputField';
 import { SearchBar } from '../components/common/SearchBar';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
+import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
 import { useLife } from '../context/LifeContext';
 import { useToast } from '../context/ToastContext';
@@ -21,10 +22,7 @@ import {
 import { APP_VERSION } from '../shared/appInfo';
 import {
   ACCENT_PRESETS,
-  DEFAULT_CUSTOM_ACCENT,
   isValidHexColor,
-  normalizeHexColor,
-  type AccentPresetId,
   type ThemeMode,
 } from '../theme/colors';
 import { useTheme } from '../theme/ThemeContext';
@@ -73,7 +71,6 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
     setMode,
     setAccentId,
     setCustomAccentHex,
-    resetTheme,
   } = useTheme();
   const {
     preferences,
@@ -85,16 +82,14 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
     resetAllFinancialData,
   } = useFinance();
   const { otaState, addNote, refreshLifeData } = useLife();
+  const { session, syncStatus } = useAuth();
   const { showToast } = useToast();
 
   const [settingsQuery, setSettingsQuery] = useState('');
 
-  // Appearance draft & confirmation state
-  const [draftMode, setDraftMode] = useState<ThemeMode>(mode);
-  const [draftAccentId, setDraftAccentId] = useState<AccentPresetId>(accentId);
+  // Custom hex accent state (applied immediately when valid)
   const [hexInput, setHexInput] = useState(customAccentHex);
   const [hexError, setHexError] = useState<string | null>(null);
-  const [appearanceNotice, setAppearanceNotice] = useState<string | null>(null);
 
   // Currency & Regional draft & confirmation state
   const [draftCurrency, setDraftCurrency] = useState<CurrencyCode>(
@@ -104,29 +99,6 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
     preferences.firstDayOfWeek,
   );
   const [regionalNotice, setRegionalNotice] = useState<string | null>(null);
-
-  // Notifications draft & confirmation state
-  const [draftNotifications, setDraftNotifications] = useState<boolean>(
-    preferences.notificationsEnabled,
-  );
-  const [draftBudgetAlerts, setDraftBudgetAlerts] = useState<boolean>(
-    preferences.budgetAlertsEnabled,
-  );
-  const [draftRecurringAlerts, setDraftRecurringAlerts] = useState<boolean>(
-    preferences.recurringRemindersEnabled,
-  );
-  const [notificationsNotice, setNotificationsNotice] = useState<string | null>(
-    null,
-  );
-
-  // Privacy & Security draft & confirmation state
-  const [draftAppLock, setDraftAppLock] = useState<boolean>(
-    preferences.appLockEnabled,
-  );
-  const [draftDeviceAuth, setDraftDeviceAuth] = useState<boolean>(
-    preferences.appLockUseDeviceAuth,
-  );
-  const [securityNotice, setSecurityNotice] = useState<string | null>(null);
 
   const [confirmReset, setConfirmReset] = useState(false);
   const [pmSheetOpen, setPmSheetOpen] = useState(false);
@@ -141,28 +113,13 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
   const [feedbackText, setFeedbackText] = useState('');
 
   useEffect(() => {
-    setDraftMode(mode);
-    setDraftAccentId(accentId);
     setHexInput(customAccentHex);
-  }, [accentId, customAccentHex, mode]);
+  }, [customAccentHex]);
 
   useEffect(() => {
     setDraftCurrency(preferences.currency);
     setDraftFirstDay(preferences.firstDayOfWeek);
-    setDraftNotifications(preferences.notificationsEnabled);
-    setDraftBudgetAlerts(preferences.budgetAlertsEnabled);
-    setDraftRecurringAlerts(preferences.recurringRemindersEnabled);
-    setDraftAppLock(preferences.appLockEnabled);
-    setDraftDeviceAuth(preferences.appLockUseDeviceAuth);
-  }, [
-    preferences.appLockEnabled,
-    preferences.appLockUseDeviceAuth,
-    preferences.budgetAlertsEnabled,
-    preferences.currency,
-    preferences.firstDayOfWeek,
-    preferences.notificationsEnabled,
-    preferences.recurringRemindersEnabled,
-  ]);
+  }, [preferences.currency, preferences.firstDayOfWeek]);
 
   useEffect(() => {
     isDeviceAuthAvailable()
@@ -180,47 +137,9 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
 
   const displayVersion = otaState.installedOtaVersion || APP_VERSION;
 
-  const appearanceDirty =
-    draftMode !== mode ||
-    draftAccentId !== accentId ||
-    (draftAccentId === 'custom' &&
-      normalizeHexColor(hexInput) !== customAccentHex);
-
   const regionalDirty =
     draftCurrency !== preferences.currency ||
     draftFirstDay !== preferences.firstDayOfWeek;
-
-  const notificationsDirty =
-    draftNotifications !== preferences.notificationsEnabled ||
-    draftBudgetAlerts !== preferences.budgetAlertsEnabled ||
-    draftRecurringAlerts !== preferences.recurringRemindersEnabled;
-
-  const securityDirty =
-    draftAppLock !== preferences.appLockEnabled ||
-    draftDeviceAuth !== preferences.appLockUseDeviceAuth;
-
-  const handleApplyAppearance = (): void => {
-    if (draftAccentId === 'custom') {
-      const candidate = hexInput.trim().startsWith('#')
-        ? hexInput.trim()
-        : `#${hexInput.trim()}`;
-      if (!isValidHexColor(candidate)) {
-        setHexError('Enter a valid 6-digit hex colour, e.g. #D71921');
-        return;
-      }
-      setHexError(null);
-      setCustomAccentHex(candidate);
-    } else {
-      setAccentId(draftAccentId);
-    }
-    setMode(draftMode);
-    const label = `${draftMode.toUpperCase()} · ${draftAccentId.toUpperCase()}`;
-    setAppearanceNotice(`Applied (${label})`);
-    showToast({
-      message: `Theme settings applied (${label}).`,
-      kind: 'success',
-    });
-  };
 
   const handleApplyRegional = async (): Promise<void> => {
     await updatePreferences({
@@ -236,44 +155,6 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
     setRegionalNotice(`Applied (${summary})`);
     showToast({
       message: `Currency & Regional applied: ${summary}`,
-      kind: 'success',
-    });
-  };
-
-  const handleApplyNotifications = async (): Promise<void> => {
-    await updatePreferences({
-      notificationsEnabled: draftNotifications,
-      budgetAlertsEnabled: draftBudgetAlerts,
-      recurringRemindersEnabled: draftRecurringAlerts,
-    });
-    setNotificationsNotice(
-      draftNotifications ? 'Applied (Alerts Active)' : 'Applied (Muted)',
-    );
-    showToast({
-      message: 'Notification & reminder preferences applied.',
-      kind: 'success',
-    });
-  };
-
-  const handleApplySecurity = async (): Promise<void> => {
-    if (draftAppLock && !preferences.appLockPinHash && !draftDeviceAuth) {
-      setPinError(null);
-      setNewPin('');
-      setPinSheetOpen(true);
-      return;
-    }
-    await updatePreferences({
-      appLockEnabled: draftAppLock,
-      appLockUseDeviceAuth: draftDeviceAuth,
-    });
-    const statusText = draftAppLock
-      ? 'Applied (Lock On)'
-      : 'Applied (Lock Off)';
-    setSecurityNotice(statusText);
-    showToast({
-      message: `Privacy & Security settings ${
-        draftAppLock ? 'enabled' : 'updated'
-      }.`,
       kind: 'success',
     });
   };
@@ -317,31 +198,85 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
         />
       </View>
 
+      {/* Google Account & Cloud Backup */}
+      {matchesSection(
+        'google account login sign in profile email sync cloud backup',
+      ) ? (
+        <AppCard
+          title="GOOGLE ACCOUNT & BACKUP"
+          subtitle={
+            session
+              ? `${session.user.name} · ${session.user.email}`
+              : 'Sign in with Google to back up your data'
+          }
+          elevated
+          onPress={() => navigation.navigate('Account')}
+          rightSlot={
+            session ? <BetaBadge label="SIGNED IN" tone="primary" /> : undefined
+          }
+        >
+          <View style={styles.accountPreviewRow}>
+            {session?.user.pictureUrl ? (
+              <Image
+                source={{ uri: session.user.pictureUrl }}
+                style={[
+                  styles.settingsAvatar,
+                  {
+                    borderColor: colors.primary,
+                    borderRadius: radius.pill,
+                  },
+                ]}
+              />
+            ) : (
+              <View
+                style={[
+                  styles.settingsAvatarFallback,
+                  {
+                    backgroundColor: colors.primarySoft,
+                    borderColor: colors.primary,
+                    borderRadius: radius.pill,
+                  },
+                ]}
+              >
+                <AppIcon name="users" size={18} color={colors.primary} />
+              </View>
+            )}
+            <View style={{ flex: 1, marginLeft: spacing.sm + 4 }}>
+              <Text style={[typography.bodyStrong, { color: colors.text }]}>
+                {session ? session.user.name : 'Connect Google Account'}
+              </Text>
+              <Text style={[typography.caption, { color: colors.textMuted }]}>
+                {session
+                  ? syncStatus?.hasCloudSnapshot
+                    ? `${syncStatus.recordCount} items backed up safely`
+                    : 'Tap to back up your workspace'
+                  : 'Back up your records with your name, email & photo'}
+              </Text>
+            </View>
+            <AppIcon name="chevron-right" size={16} color={colors.textMuted} />
+          </View>
+        </AppCard>
+      ) : null}
+
       {/* Appearance & Themes */}
       {matchesSection(
         'appearance theme dark light system accent color colour',
       ) ? (
         <AppCard
           title="APPEARANCE & THEMES"
-          subtitle="Select mode and accent, then tap Apply"
+          subtitle="Tap a mode or accent colour to apply instantly"
           elevated
-          rightSlot={
-            appearanceNotice && !appearanceDirty ? (
-              <BetaBadge label={appearanceNotice} tone="primary" />
-            ) : undefined
-          }
         >
           <View style={[styles.modeRow, { marginBottom: spacing.md }]}>
             {THEME_MODES.map(item => {
-              const active = draftMode === item.id;
+              const active = mode === item.id;
               return (
                 <Pressable
                   key={item.id}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                   onPress={() => {
-                    setDraftMode(item.id);
-                    setAppearanceNotice(null);
+                    setMode(item.id);
                   }}
                   style={[
                     styles.modeBtn,
@@ -386,16 +321,15 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
           </Text>
           <View style={[styles.swatchRow, { marginBottom: spacing.md }]}>
             {ACCENT_PRESETS.map(preset => {
-              const active = draftAccentId === preset.id;
+              const active = accentId === preset.id;
               return (
                 <Pressable
                   key={preset.id}
                   accessibilityRole="button"
                   accessibilityLabel={`${preset.label} accent`}
                   onPress={() => {
-                    setDraftAccentId(preset.id);
+                    setAccentId(preset.id);
                     setHexError(null);
-                    setAppearanceNotice(null);
                   }}
                   style={[
                     styles.swatch,
@@ -419,46 +353,28 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
             value={hexInput}
             onChangeText={text => {
               setHexInput(text);
-              setDraftAccentId('custom');
-              setHexError(null);
-              setAppearanceNotice(null);
+              const trimmed = text.trim();
+              if (!trimmed) {
+                setHexError(null);
+                return;
+              }
+              const candidate = trimmed.startsWith('#')
+                ? trimmed
+                : `#${trimmed}`;
+              if (isValidHexColor(candidate)) {
+                setHexError(null);
+                setCustomAccentHex(candidate);
+              } else if (candidate.length >= 7) {
+                setHexError('Enter a valid 6-digit hex colour, e.g. #D71921');
+              } else {
+                setHexError(null);
+              }
             }}
             placeholder="#D71921"
             leftIcon="palette"
             error={hexError}
             autoCapitalize="characters"
           />
-
-          <View style={styles.actionRow}>
-            <View style={{ flex: 1 }}>
-              <AppButton
-                title={
-                  appearanceDirty ? 'APPLY THEME CHANGES' : 'APPLY APPEARANCE'
-                }
-                icon="check"
-                size="sm"
-                onPress={handleApplyAppearance}
-                fullWidth
-              />
-            </View>
-            <AppButton
-              title="RESET"
-              variant="secondary"
-              size="sm"
-              onPress={() => {
-                resetTheme();
-                setDraftMode('system');
-                setDraftAccentId('crimson');
-                setHexInput(DEFAULT_CUSTOM_ACCENT);
-                setHexError(null);
-                setAppearanceNotice('Reset to Default');
-                showToast({
-                  message: 'Theme reset to Nothing Red default.',
-                  kind: 'info',
-                });
-              }}
-            />
-          </View>
         </AppCard>
       ) : null}
 
@@ -715,12 +631,7 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
       {matchesSection('notifications reminders alerts budget') ? (
         <AppCard
           title="NOTIFICATIONS & REMINDERS"
-          subtitle="Toggle alerts below and tap Apply"
-          rightSlot={
-            notificationsNotice && !notificationsDirty ? (
-              <BetaBadge label={notificationsNotice} tone="primary" />
-            ) : undefined
-          }
+          subtitle="Manage alerts and scheduled reminders"
         >
           <View
             style={[styles.switchRow, { borderBottomColor: colors.border }]}
@@ -734,10 +645,11 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
               </Text>
             </View>
             <Switch
-              value={draftNotifications}
+              value={preferences.notificationsEnabled}
               onValueChange={v => {
-                setDraftNotifications(v);
-                setNotificationsNotice(null);
+                updatePreferences({ notificationsEnabled: v }).catch(
+                  () => undefined,
+                );
               }}
               trackColor={{ false: colors.borderStrong, true: colors.primary }}
             />
@@ -754,20 +666,16 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
               </Text>
             </View>
             <Switch
-              value={draftBudgetAlerts}
+              value={preferences.budgetAlertsEnabled}
               onValueChange={v => {
-                setDraftBudgetAlerts(v);
-                setNotificationsNotice(null);
+                updatePreferences({ budgetAlertsEnabled: v }).catch(
+                  () => undefined,
+                );
               }}
               trackColor={{ false: colors.borderStrong, true: colors.primary }}
             />
           </View>
-          <View
-            style={[
-              styles.switchRow,
-              { borderBottomWidth: 0, marginBottom: spacing.sm },
-            ]}
-          >
+          <View style={[styles.switchRow, { borderBottomWidth: 0 }]}>
             <View style={styles.switchMeta}>
               <Text style={[typography.bodyStrong, { color: colors.text }]}>
                 Recurring payment reminders
@@ -777,28 +685,15 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
               </Text>
             </View>
             <Switch
-              value={draftRecurringAlerts}
+              value={preferences.recurringRemindersEnabled}
               onValueChange={v => {
-                setDraftRecurringAlerts(v);
-                setNotificationsNotice(null);
+                updatePreferences({ recurringRemindersEnabled: v }).catch(
+                  () => undefined,
+                );
               }}
               trackColor={{ false: colors.borderStrong, true: colors.primary }}
             />
           </View>
-
-          <AppButton
-            title={
-              notificationsDirty
-                ? 'APPLY NOTIFICATION CHANGES'
-                : 'APPLY NOTIFICATIONS'
-            }
-            icon="check"
-            size="sm"
-            onPress={() => {
-              handleApplyNotifications().catch(() => undefined);
-            }}
-            fullWidth
-          />
         </AppCard>
       ) : null}
 
@@ -807,11 +702,6 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
         <AppCard
           title="PRIVACY & SECURITY"
           subtitle="Keep your financial records private on this device"
-          rightSlot={
-            securityNotice && !securityDirty ? (
-              <BetaBadge label={securityNotice} tone="primary" />
-            ) : undefined
-          }
         >
           <View
             style={[styles.switchRow, { borderBottomColor: colors.border }]}
@@ -825,10 +715,21 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
               </Text>
             </View>
             <Switch
-              value={draftAppLock}
+              value={preferences.appLockEnabled}
               onValueChange={val => {
-                setDraftAppLock(val);
-                setSecurityNotice(null);
+                if (
+                  val &&
+                  !preferences.appLockPinHash &&
+                  !preferences.appLockUseDeviceAuth
+                ) {
+                  setPinError(null);
+                  setNewPin('');
+                  setPinSheetOpen(true);
+                  return;
+                }
+                updatePreferences({ appLockEnabled: val }).catch(
+                  () => undefined,
+                );
               }}
               trackColor={{ false: colors.borderStrong, true: colors.primary }}
             />
@@ -847,10 +748,11 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
                 </Text>
               </View>
               <Switch
-                value={draftDeviceAuth}
+                value={preferences.appLockUseDeviceAuth}
                 onValueChange={val => {
-                  setDraftDeviceAuth(val);
-                  setSecurityNotice(null);
+                  updatePreferences({ appLockUseDeviceAuth: val }).catch(
+                    () => undefined,
+                  );
                 }}
                 trackColor={{
                   false: colors.borderStrong,
@@ -861,19 +763,6 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
           ) : null}
 
           <View style={[styles.btnStack, { marginTop: spacing.md }]}>
-            <AppButton
-              title={
-                securityDirty
-                  ? 'APPLY SECURITY CHANGES'
-                  : 'APPLY SECURITY SETTINGS'
-              }
-              icon="check"
-              size="sm"
-              onPress={() => {
-                handleApplySecurity().catch(() => undefined);
-              }}
-              fullWidth
-            />
             <AppButton
               title={
                 preferences.appLockPinHash
@@ -1113,8 +1002,6 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
               appLockPinHash: secret.hash,
               appLockPinSalt: secret.salt,
             });
-            setDraftAppLock(true);
-            setSecurityNotice('Applied (PIN Set)');
             setPinSheetOpen(false);
             showToast({ message: 'App Lock PIN saved.', kind: 'success' });
           }}
@@ -1220,11 +1107,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  actionRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
   pmHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1270,5 +1152,21 @@ const styles = StyleSheet.create({
   },
   btnStack: {
     gap: 10,
+  },
+  accountPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  settingsAvatar: {
+    width: 42,
+    height: 42,
+    borderWidth: 1.5,
+  },
+  settingsAvatarFallback: {
+    width: 42,
+    height: 42,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

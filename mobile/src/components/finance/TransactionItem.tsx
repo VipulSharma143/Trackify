@@ -137,9 +137,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   meta: {
     flex: 1,
+    minWidth: 0,
     marginRight: 8,
   },
   titleLine: {
@@ -148,6 +150,7 @@ const styles = StyleSheet.create({
   },
   amountCol: {
     alignItems: 'flex-end',
+    flexShrink: 0,
   },
   typePill: {
     flexDirection: 'row',

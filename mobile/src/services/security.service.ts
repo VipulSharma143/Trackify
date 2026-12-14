@@ -127,6 +127,29 @@ export function sha256HexSync(input: string): string {
     .join('');
 }
 
+const B64_CHARS =
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+export function sha256Base64UrlSync(input: string): string {
+  const hex = sha256HexSync(input);
+  const bytes: number[] = [];
+  for (let i = 0; i < hex.length; i += 2) {
+    bytes.push(parseInt(hex.slice(i, i + 2), 16));
+  }
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i];
+    const b1 = i + 1 < bytes.length ? bytes[i + 1] : 0;
+    const b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
+    const triplet = (b0 << 16) | (b1 << 8) | b2;
+    out += B64_CHARS[(triplet >> 18) & 0x3f];
+    out += B64_CHARS[(triplet >> 12) & 0x3f];
+    out += i + 1 < bytes.length ? B64_CHARS[(triplet >> 6) & 0x3f] : '=';
+    out += i + 2 < bytes.length ? B64_CHARS[triplet & 0x3f] : '=';
+  }
+  return out.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
 export async function isDeviceAuthAvailable(): Promise<boolean> {
   if (Platform.OS !== 'android' || !nativeSecurity?.isDeviceAuthAvailable) {
     return false;

@@ -2,6 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
 import { DepthSurface } from './DepthSurface';
+import { StatusDot } from './DotMatrix';
 
 type AppCardProps = PropsWithChildren<{
   title?: string;
@@ -11,6 +12,8 @@ type AppCardProps = PropsWithChildren<{
   style?: ViewStyle;
   elevated?: boolean;
   accentTint?: string;
+  showDot?: boolean;
+  showGlyph?: boolean;
 }>;
 
 export function AppCard({
@@ -21,26 +24,43 @@ export function AppCard({
   style,
   elevated = false,
   accentTint,
+  showDot = false,
+  showGlyph = false,
   children,
 }: AppCardProps): React.JSX.Element {
   const { colors, spacing, typography } = useTheme();
+  const dotTint = accentTint ?? colors.primary;
 
   const header =
     title || subtitle || rightSlot ? (
       <View
         style={[
           styles.headerRow,
-          { marginBottom: children ? spacing.sm + 2 : 0 },
+          { marginBottom: children ? spacing.sm + 4 : 0 },
         ]}
       >
         <View style={styles.headerText}>
           {title ? (
-            <Text style={[typography.label, { color: colors.text }]}>
-              {title}
-            </Text>
+            <View style={styles.titleRow}>
+              {showDot ? (
+                <View style={{ marginRight: 7 }}>
+                  <StatusDot color={dotTint} size={6} />
+                </View>
+              ) : null}
+              <Text
+                numberOfLines={1}
+                style={[
+                  typography.label,
+                  { color: colors.text, flexShrink: 1 },
+                ]}
+              >
+                {title}
+              </Text>
+            </View>
           ) : null}
           {subtitle ? (
             <Text
+              numberOfLines={2}
               style={[
                 typography.caption,
                 { color: colors.textMuted, marginTop: spacing.xxs + 1 },
@@ -50,7 +70,7 @@ export function AppCard({
             </Text>
           ) : null}
         </View>
-        {rightSlot ? <View>{rightSlot}</View> : null}
+        {rightSlot ? <View style={styles.rightWrap}>{rightSlot}</View> : null}
       </View>
     ) : null;
 
@@ -61,7 +81,8 @@ export function AppCard({
       elevated={elevated}
       depthLevel={elevated ? 'md' : 'sm'}
       accentTint={accentTint}
-      style={[{ marginBottom: spacing.sm + 4 }, ...(style ? [style] : [])]}
+      showGlyph={showGlyph}
+      style={[{ marginBottom: spacing.md }, ...(style ? [style] : [])]}
     >
       {header}
       {children}
@@ -78,5 +99,13 @@ const styles = StyleSheet.create({
   },
   headerText: {
     flex: 1,
+    minWidth: 0,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  rightWrap: {
+    flexShrink: 0,
   },
 });

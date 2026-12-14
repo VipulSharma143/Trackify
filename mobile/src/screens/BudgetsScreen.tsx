@@ -3,13 +3,14 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AmountInput } from '../components/common/AmountInput';
 import { AppButton } from '../components/common/AppButton';
 import { AppCard } from '../components/common/AppCard';
-import { AppHeader } from '../components/common/AppHeader';
+import { AppHeader, CircleIconButton } from '../components/common/AppHeader';
 import { AppIcon } from '../components/common/AppIcon';
 import { BottomSheet } from '../components/common/BottomSheet';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { DotMatrixProgress } from '../components/common/DotMatrix';
 import { EmptyState } from '../components/common/EmptyState';
 import { InputField } from '../components/common/InputField';
+import { SectionHeader } from '../components/common/SectionHeader';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { useFinance } from '../context/FinanceContext';
 import {
@@ -135,21 +136,12 @@ export function BudgetsScreen({
         rightSlot={
           <View style={styles.headerActions}>
             <AppButton title="NEW" icon="plus" size="sm" onPress={openCreate} />
-            <Pressable
-              accessibilityRole="button"
+            <CircleIconButton
+              icon="settings"
               accessibilityLabel="Open settings"
+              size={36}
               onPress={onOpenSettings}
-              style={[
-                styles.settingsBtn,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  borderRadius: radius.pill,
-                },
-              ]}
-            >
-              <AppIcon name="settings" size={15} color={colors.text} />
-            </Pressable>
+            />
           </View>
         }
       />
@@ -169,14 +161,11 @@ export function BudgetsScreen({
         </Text>
       </AppCard>
 
-      <Text
-        style={[
-          typography.label,
-          { color: colors.textMuted, marginBottom: spacing.sm },
-        ]}
-      >
-        BUDGET CAPS ({budgetStatuses.length})
-      </Text>
+      <SectionHeader
+        title={`BUDGET CAPS (${budgetStatuses.length})`}
+        actionLabel="ADD CAP"
+        onAction={openCreate}
+      />
 
       {budgetStatuses.length === 0 ? (
         <View style={{ marginBottom: spacing.lg }}>
@@ -291,18 +280,10 @@ export function BudgetsScreen({
         })
       )}
 
-      <Text
-        style={[
-          typography.label,
-          {
-            color: colors.textMuted,
-            marginTop: spacing.sm,
-            marginBottom: spacing.sm,
-          },
-        ]}
-      >
-        DATA INSIGHTS
-      </Text>
+      <SectionHeader
+        title="DATA INSIGHTS"
+        subtitle="Calculated automatically from your ledger"
+      />
 
       {insights.length === 0 ? (
         <EmptyState
@@ -539,13 +520,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  settingsBtn: {
-    width: 36,
-    height: 36,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   budgetHead: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -556,6 +530,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
     gap: 10,
   },
   iconCircle: {
@@ -584,11 +559,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
   },
   metricPill: {
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 4,
+    flexShrink: 0,
   },
   periodRow: {
     flexDirection: 'row',

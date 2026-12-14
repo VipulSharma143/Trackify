@@ -5,6 +5,7 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
+import { AuthProvider } from '../src/context/AuthContext';
 import { FinanceProvider } from '../src/context/FinanceContext';
 import { LifeProvider } from '../src/context/LifeContext';
 import { ToastProvider } from '../src/context/ToastContext';
@@ -43,7 +44,9 @@ test('SettingsScreen keeps INR, JPY, EUR and all currencies visible when selecte
         <ToastProvider>
           <FinanceProvider>
             <LifeProvider>
-              <SettingsScreen navigation={mockNav} route={mockRoute} />
+              <AuthProvider>
+                <SettingsScreen navigation={mockNav} route={mockRoute} />
+              </AuthProvider>
             </LifeProvider>
           </FinanceProvider>
         </ToastProvider>

@@ -10,6 +10,7 @@ import { useMemo } from 'react';
 import { Platform } from 'react-native';
 import { routePaths } from '../constants/routes';
 import { AboutScreen } from '../screens/AboutScreen';
+import { AccountScreen } from '../screens/AccountScreen';
 import { BackupScreen } from '../screens/BackupScreen';
 import { CalendarScreen } from '../screens/CalendarScreen';
 import { CategoryManagerScreen } from '../screens/CategoryManagerScreen';
@@ -108,6 +109,7 @@ export function AppNavigator(): React.JSX.Element {
         <Stack.Screen name="Updates" component={UpdatesScreen} />
         <Stack.Screen name="WhatsNew" component={WhatsNewScreen} />
         <Stack.Screen name="Backup" component={BackupScreen} />
+        <Stack.Screen name="Account" component={AccountScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

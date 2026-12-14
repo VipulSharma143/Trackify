@@ -23,6 +23,7 @@ export type DepthSurfaceProps = PropsWithChildren<{
   borderRadius?: number;
   padding?: number;
   style?: ViewStyle | ViewStyle[];
+  containerStyle?: ViewStyle | ViewStyle[];
   disabled?: boolean;
 }>;
 
@@ -40,6 +41,7 @@ export function DepthSurface({
   borderRadius,
   padding,
   style,
+  containerStyle,
   disabled = false,
   children,
 }: DepthSurfaceProps): React.JSX.Element {
@@ -98,7 +100,20 @@ export function DepthSurface({
   );
 
   if (!onPress) {
-    return <View style={surfaceStyle}>{innerContent}</View>;
+    return (
+      <View
+        style={[
+          ...surfaceStyle,
+          ...(containerStyle
+            ? Array.isArray(containerStyle)
+              ? containerStyle
+              : [containerStyle]
+            : []),
+        ]}
+      >
+        {innerContent}
+      </View>
+    );
   }
 
   const scale = pressAnim.interpolate({
@@ -122,6 +137,7 @@ export function DepthSurface({
       onPress={onPress}
       onPressIn={() => animatePress(1)}
       onPressOut={() => animatePress(0)}
+      style={containerStyle}
     >
       <Animated.View
         style={[

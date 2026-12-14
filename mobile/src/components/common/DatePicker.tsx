@@ -79,6 +79,11 @@ export function DatePicker({
   for (let d = 1; d <= daysInMonth; d++) cells.push(d);
   while (cells.length % 7 !== 0) cells.push(null);
 
+  const weekRows: Array<Array<number | null>> = [];
+  for (let i = 0; i < cells.length; i += 7) {
+    weekRows.push(cells.slice(i, i + 7));
+  }
+
   const shiftMonth = (delta: number): void => {
     const next = new Date(viewYear, viewMonth + delta, 1);
     setViewYear(next.getFullYear());
@@ -171,64 +176,72 @@ export function DatePicker({
 
         <View style={styles.weekRow}>
           {WEEK_DAYS.map(wd => (
-            <Text
-              key={wd}
-              style={[
-                typography.micro,
-                styles.weekLabel,
-                { color: colors.textMuted },
-              ]}
-            >
-              {wd}
-            </Text>
+            <View key={wd} style={styles.weekLabelCell}>
+              <Text
+                numberOfLines={1}
+                style={[typography.micro, { color: colors.textMuted }]}
+              >
+                {wd}
+              </Text>
+            </View>
           ))}
         </View>
 
         <View style={[styles.grid, { marginBottom: spacing.md }]}>
-          {cells.map((day, idx) => {
-            if (day === null) {
-              return <View key={`empty_${idx}`} style={styles.dayCell} />;
-            }
-            const cellDate = toDateInputValue(
-              new Date(viewYear, viewMonth, day),
-            );
-            const isSelected = cellDate === selectedDateStr;
-            const isToday = cellDate === toDateInputValue(new Date());
-            return (
-              <Pressable
-                key={cellDate}
-                accessibilityRole="button"
-                onPress={() => setSelectedDateStr(cellDate)}
-                style={[
-                  styles.dayCell,
-                  {
-                    borderRadius: radius.md,
-                    backgroundColor: isSelected
-                      ? colors.primary
-                      : isToday
-                      ? colors.primarySoft
-                      : 'transparent',
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    typography.caption,
-                    {
-                      color: isSelected
-                        ? colors.onPrimary
-                        : isToday
-                        ? colors.primary
-                        : colors.text,
-                      fontWeight: isSelected || isToday ? '700' : '400',
-                    },
-                  ]}
-                >
-                  {day}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {weekRows.map((row, rowIdx) => (
+            <View key={rowIdx} style={styles.dayRow}>
+              {row.map((day, colIdx) => {
+                if (day === null) {
+                  return (
+                    <View
+                      key={`empty_${rowIdx}_${colIdx}`}
+                      style={styles.dayCell}
+                    />
+                  );
+                }
+                const cellDate = toDateInputValue(
+                  new Date(viewYear, viewMonth, day),
+                );
+                const isSelected = cellDate === selectedDateStr;
+                const isToday = cellDate === toDateInputValue(new Date());
+                return (
+                  <Pressable
+                    key={cellDate}
+                    accessibilityRole="button"
+                    onPress={() => setSelectedDateStr(cellDate)}
+                    style={[
+                      styles.dayCell,
+                      {
+                        borderRadius: radius.md,
+                        backgroundColor: isSelected
+                          ? colors.primary
+                          : isToday
+                          ? colors.primarySoft
+                          : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        typography.caption,
+                        {
+                          color: isSelected
+                            ? colors.onPrimary
+                            : isToday
+                            ? colors.primary
+                            : colors.text,
+                          fontWeight: isSelected || isToday ? '700' : '400',
+                        },
+                      ]}
+                    >
+                      {day}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
         </View>
 
         {includeTime ? (
@@ -296,16 +309,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginBottom: 6,
   },
-  weekLabel: {
-    width: '14.28%',
-    textAlign: 'center',
+  weekLabelCell: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   grid: {
+    gap: 4,
+  },
+  dayRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 2,
   },
   dayCell: {
-    width: '14.28%',
+    flex: 1,
     height: 38,
     alignItems: 'center',
     justifyContent: 'center',

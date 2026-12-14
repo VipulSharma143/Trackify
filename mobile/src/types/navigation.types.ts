@@ -31,4 +31,5 @@ export type RootStackParamList = {
   Updates: undefined;
   WhatsNew: undefined;
   Backup: undefined;
+  Account: undefined;
 };

@@ -36,7 +36,8 @@ export function SummaryCard({
       elevated
       depthLevel="md"
       accentTint={tint}
-      style={[styles.card, ...(style ? [style] : [])]}
+      containerStyle={[styles.outerCard, ...(style ? [style] : [])]}
+      style={styles.card}
     >
       <View style={[styles.topRow, { marginBottom: spacing.sm + 2 }]}>
         <View style={styles.labelRow}>
@@ -69,26 +70,33 @@ export function SummaryCard({
       <Text
         style={[typography.amountCard, { color: colors.text }]}
         numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
       >
         {value}
       </Text>
 
-      {subtitle ? (
-        <Text
-          style={[typography.micro, { color: tint, marginTop: spacing.xs + 2 }]}
-          numberOfLines={1}
-        >
-          {subtitle}
-        </Text>
-      ) : null}
+      <Text
+        style={[
+          typography.micro,
+          { color: subtitle ? tint : 'transparent', marginTop: spacing.xs + 2 },
+        ]}
+        numberOfLines={1}
+      >
+        {subtitle ?? ' '}
+      </Text>
     </DepthSurface>
   );
 }
 
 const styles = StyleSheet.create({
+  outerCard: {
+    flex: 1,
+    minWidth: 132,
+  },
   card: {
     flex: 1,
-    minWidth: 145,
+    justifyContent: 'space-between',
   },
   topRow: {
     flexDirection: 'row',

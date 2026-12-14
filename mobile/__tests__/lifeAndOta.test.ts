@@ -25,7 +25,12 @@ import {
   getTasksSummary,
   runGlobalSearch,
 } from '../src/services/lifeCalculations';
-import { createPinHash, verifyPinHash } from '../src/services/security.service';
+import {
+  sha256Base64UrlSync,
+  createPinHash,
+  verifyPinHash,
+} from '../src/services/security.service';
+import { mergeRecordArraysByIdAndTimestamp } from '../src/services/sync.service';
 import {
   dbCollection,
   initializeDatabase,
@@ -425,4 +430,45 @@ test('Android OTA asset resolver redirects file:// bundles to APK drawable resou
       configurable: true,
     });
   }
+});
+
+test('PKCE SHA-256 base64url challenge and single-user cloud merge behave deterministically', () => {
+  const challenge = sha256Base64UrlSync('avora-pkce-verifier');
+  expect(challenge).toMatch(/^[A-Za-z0-9_-]{43}$/);
+
+  const merged = mergeRecordArraysByIdAndTimestamp(
+    [
+      {
+        id: 'rec_1',
+        title: 'Local Older',
+        updatedAtUtc: '2026-12-01T10:00:00.000Z',
+      },
+      {
+        id: 'rec_2',
+        title: 'Local Newer',
+        updatedAtUtc: '2026-12-05T10:00:00.000Z',
+      },
+    ],
+    [
+      {
+        id: 'rec_1',
+        title: 'Cloud Newer',
+        updatedAtUtc: '2026-12-03T10:00:00.000Z',
+      },
+      {
+        id: 'rec_2',
+        title: 'Cloud Older',
+        updatedAtUtc: '2026-12-02T10:00:00.000Z',
+      },
+      {
+        id: 'rec_3',
+        title: 'Cloud Only',
+        updatedAtUtc: '2026-12-04T10:00:00.000Z',
+      },
+    ],
+  );
+
+  expect(merged.find(r => r.id === 'rec_1')?.title).toBe('Cloud Newer');
+  expect(merged.find(r => r.id === 'rec_2')?.title).toBe('Local Newer');
+  expect(merged.find(r => r.id === 'rec_3')?.title).toBe('Cloud Only');
 });

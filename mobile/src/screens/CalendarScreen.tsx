@@ -9,6 +9,7 @@ import { BottomSheet } from '../components/common/BottomSheet';
 import { DatePicker } from '../components/common/DatePicker';
 import { EmptyState } from '../components/common/EmptyState';
 import { InputField } from '../components/common/InputField';
+import { SectionHeader } from '../components/common/SectionHeader';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { useFinance } from '../context/FinanceContext';
 import { useLife } from '../context/LifeContext';
@@ -79,6 +80,16 @@ export function CalendarScreen({ navigation }: Props): React.JSX.Element {
     const weekStart = idx >= 0 ? Math.floor(idx / 7) * 7 : 0;
     return monthCells.slice(weekStart, weekStart + 7);
   }, [monthCells, selectedKey, viewMode]);
+
+  const weekRows = useMemo(() => {
+    const rows: Array<typeof activeCells> = [];
+    for (let i = 0; i < activeCells.length; i += 7) {
+      rows.push(activeCells.slice(i, i + 7));
+    }
+    return rows;
+  }, [activeCells]);
+
+  const todayKey = toDateKey(new Date());
 
   const busyDates = useMemo(() => {
     const map = new Map<string, number>();
@@ -160,121 +171,227 @@ export function CalendarScreen({ navigation }: Props): React.JSX.Element {
         }
       />
 
-      <AppCard>
-        <View style={[styles.calTop, { marginBottom: spacing.sm }]}>
+      <AppCard elevated>
+        <View style={[styles.calTop, { marginBottom: spacing.md }]}>
           <View style={styles.monthNav}>
-            <Pressable onPress={() => shiftMonth(-1)} style={styles.navBtn}>
-              <AppIcon name="arrow-left" size={16} color={colors.text} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Previous month"
+              onPress={() => shiftMonth(-1)}
+              style={[
+                styles.navBtn,
+                {
+                  backgroundColor: colors.surfaceMuted,
+                  borderColor: colors.border,
+                  borderRadius: radius.pill,
+                },
+              ]}
+            >
+              <AppIcon name="arrow-left" size={14} color={colors.text} />
             </Pressable>
-            <Text style={[typography.subheading, { color: colors.text }]}>
+            <Text
+              numberOfLines={1}
+              style={[
+                typography.subheading,
+                { color: colors.text, flexShrink: 1 },
+              ]}
+            >
               {MONTH_NAMES[cursorMonth]} {cursorYear}
             </Text>
-            <Pressable onPress={() => shiftMonth(1)} style={styles.navBtn}>
-              <AppIcon name="arrow-right" size={16} color={colors.text} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Next month"
+              onPress={() => shiftMonth(1)}
+              style={[
+                styles.navBtn,
+                {
+                  backgroundColor: colors.surfaceMuted,
+                  borderColor: colors.border,
+                  borderRadius: radius.pill,
+                },
+              ]}
+            >
+              <AppIcon name="arrow-right" size={14} color={colors.text} />
             </Pressable>
           </View>
 
-          <View style={styles.viewSwitch}>
-            {(['month', 'week'] as const).map(m => (
-              <Pressable
-                key={m}
-                onPress={() => setViewMode(m)}
-                style={[
-                  styles.modeChip,
-                  {
-                    backgroundColor:
-                      viewMode === m ? colors.primary : colors.surfaceMuted,
-                    borderRadius: radius.pill,
-                  },
-                ]}
+          <View style={styles.calRightControls}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Jump to today"
+              onPress={() => {
+                const t = new Date();
+                setCursorYear(t.getFullYear());
+                setCursorMonth(t.getMonth());
+                setSelectedKey(toDateKey(t));
+              }}
+              style={[
+                styles.todayBtn,
+                {
+                  backgroundColor: colors.surfaceMuted,
+                  borderColor: colors.border,
+                  borderRadius: radius.pill,
+                },
+              ]}
+            >
+              <Text
+                numberOfLines={1}
+                style={[typography.micro, { color: colors.text }]}
               >
-                <Text
-                  style={[
-                    typography.micro,
-                    {
-                      color:
-                        viewMode === m
-                          ? colors.onPrimary
-                          : colors.textSecondary,
-                      textTransform: 'capitalize',
-                    },
-                  ]}
-                >
-                  {m}
-                </Text>
-              </Pressable>
-            ))}
+                TODAY
+              </Text>
+            </Pressable>
+
+            <View
+              style={[
+                styles.viewSwitch,
+                {
+                  backgroundColor: colors.surfaceMuted,
+                  borderColor: colors.border,
+                  borderRadius: radius.pill,
+                },
+              ]}
+            >
+              {(['month', 'week'] as const).map(m => {
+                const active = viewMode === m;
+                return (
+                  <Pressable
+                    key={m}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                    onPress={() => setViewMode(m)}
+                    style={[
+                      styles.modeChip,
+                      {
+                        backgroundColor: active
+                          ? colors.primary
+                          : 'transparent',
+                        borderRadius: radius.pill,
+                      },
+                    ]}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        typography.micro,
+                        {
+                          color: active
+                            ? colors.onPrimary
+                            : colors.textSecondary,
+                          fontWeight: active ? '700' : '600',
+                          textTransform: 'uppercase',
+                        },
+                      ]}
+                    >
+                      {m}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         </View>
 
-        <View style={styles.gridRow}>
+        <View
+          style={[
+            styles.gridRow,
+            {
+              borderBottomColor: colors.border,
+              paddingBottom: spacing.xs + 2,
+              marginBottom: spacing.xs + 2,
+            },
+          ]}
+        >
           {dayHeaders.map(d => (
-            <Text
-              key={d}
-              style={[
-                typography.micro,
-                styles.gridHeaderCell,
-                { color: colors.textMuted },
-              ]}
-            >
-              {d}
-            </Text>
+            <View key={d} style={styles.gridHeaderCell}>
+              <Text
+                numberOfLines={1}
+                style={[typography.micro, { color: colors.textMuted }]}
+              >
+                {d}
+              </Text>
+            </View>
           ))}
         </View>
 
-        <View style={styles.gridWrap}>
-          {activeCells.map(cell => {
-            const isSelected = cell.dateKey === selectedKey;
-            const hasActivity = (busyDates.get(cell.dateKey) ?? 0) > 0;
-            return (
-              <Pressable
-                key={cell.dateKey}
-                onPress={() => setSelectedKey(cell.dateKey)}
-                style={[
-                  styles.dayCell,
-                  {
-                    backgroundColor: isSelected
-                      ? colors.primary
-                      : 'transparent',
-                    borderRadius: radius.sm,
-                    opacity: cell.inCurrentMonth ? 1 : 0.35,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    typography.bodyStrong,
-                    { color: isSelected ? colors.onPrimary : colors.text },
-                  ]}
-                >
-                  {cell.dayNumber}
-                </Text>
-                <View
-                  style={[
-                    styles.dot,
-                    {
-                      backgroundColor: hasActivity
-                        ? isSelected
-                          ? colors.onPrimary
-                          : colors.primary
-                        : 'transparent',
-                    },
-                  ]}
-                />
-              </Pressable>
-            );
-          })}
+        <View style={styles.gridBody}>
+          {weekRows.map((row, rIdx) => (
+            <View key={rIdx} style={styles.weekRow}>
+              {row.map(cell => {
+                const isSelected = cell.dateKey === selectedKey;
+                const isToday = cell.dateKey === todayKey;
+                const hasActivity = (busyDates.get(cell.dateKey) ?? 0) > 0;
+                return (
+                  <Pressable
+                    key={cell.dateKey}
+                    accessibilityRole="button"
+                    accessibilityLabel={cell.dateKey}
+                    accessibilityState={{ selected: isSelected }}
+                    onPress={() => setSelectedKey(cell.dateKey)}
+                    style={[
+                      styles.dayCell,
+                      {
+                        backgroundColor: isSelected
+                          ? colors.primary
+                          : isToday
+                          ? colors.primarySoft
+                          : 'transparent',
+                        borderColor:
+                          isToday && !isSelected
+                            ? colors.primary
+                            : 'transparent',
+                        borderWidth: isToday && !isSelected ? 1 : 0,
+                        borderRadius: radius.md,
+                        opacity: cell.inCurrentMonth ? 1 : 0.35,
+                      },
+                    ]}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        typography.bodyStrong,
+                        {
+                          color: isSelected
+                            ? colors.onPrimary
+                            : isToday
+                            ? colors.primary
+                            : colors.text,
+                          lineHeight: 18,
+                        },
+                      ]}
+                    >
+                      {cell.dayNumber}
+                    </Text>
+                    <View
+                      style={[
+                        styles.dot,
+                        {
+                          backgroundColor: hasActivity
+                            ? isSelected
+                              ? colors.onPrimary
+                              : colors.primary
+                            : 'transparent',
+                        },
+                      ]}
+                    />
+                  </Pressable>
+                );
+              })}
+            </View>
+          ))}
         </View>
       </AppCard>
 
-      <Text
-        style={[
-          typography.heading,
-          { color: colors.text, marginBottom: spacing.sm },
-        ]}
-      >
-        Timeline • {formatShortDate(`${selectedKey}T00:00:00.000Z`)}
-      </Text>
+      <SectionHeader
+        title="TIMELINE"
+        subtitle={formatShortDate(`${selectedKey}T00:00:00.000Z`)}
+        actionLabel={`${agenda.length} ITEM${agenda.length === 1 ? '' : 'S'}`}
+        onAction={() => {
+          setDateIso(`${selectedKey}T09:00:00.000Z`);
+          setErrorText(null);
+          setSheetOpen(true);
+        }}
+      />
 
       {agenda.length === 0 ? (
         <EmptyState
@@ -417,23 +534,83 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 10,
   },
-  monthNav: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  navBtn: { padding: 6 },
-  viewSwitch: { flexDirection: 'row', gap: 6 },
-  modeChip: { paddingHorizontal: 10, paddingVertical: 5 },
-  gridRow: { flexDirection: 'row', marginBottom: 6 },
-  gridHeaderCell: { width: '14.28%', textAlign: 'center' },
-  gridWrap: { flexDirection: 'row', flexWrap: 'wrap' },
-  dayCell: {
-    width: '14.28%',
+  monthNav: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 7,
+    gap: 8,
+    flexShrink: 1,
   },
-  dot: { width: 5, height: 5, borderRadius: 3, marginTop: 2 },
-  agendaRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  agendaBar: { width: 4, height: 34, borderRadius: 2 },
+  navBtn: {
+    width: 30,
+    height: 30,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  calRightControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 0,
+  },
+  todayBtn: {
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  viewSwitch: {
+    flexDirection: 'row',
+    borderWidth: 1,
+    padding: 2,
+    gap: 2,
+  },
+  modeChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  gridRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  gridHeaderCell: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gridBody: {
+    gap: 4,
+  },
+  weekRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  dayCell: {
+    flex: 1,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    marginTop: 3,
+  },
+  agendaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  agendaBar: {
+    width: 4,
+    alignSelf: 'stretch',
+    minHeight: 34,
+    borderRadius: 2,
+  },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 6 },
   swatch: { width: 26, height: 26, borderRadius: 13, borderWidth: 2 },

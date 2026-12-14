@@ -354,10 +354,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
   },
-  titleBlock: { flex: 1 },
+  titleBlock: { flex: 1, minWidth: 0 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   colorDot: { width: 10, height: 10, borderRadius: 5 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 0,
+  },
   checkPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -368,9 +373,9 @@ const styles = StyleSheet.create({
   },
   weekStrip: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
   },
-  dayCol: { alignItems: 'center', gap: 5 },
+  dayCol: { flex: 1, alignItems: 'center', gap: 5 },
   dayCircle: {
     width: 30,
     height: 30,

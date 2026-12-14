@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ChartContainer } from '../components/charts/ChartContainer';
 import {
   ChartDetailSheet,
@@ -18,10 +18,12 @@ import {
   StatusDot,
 } from '../components/common/DotMatrix';
 import { EmptyState } from '../components/common/EmptyState';
+import { SectionHeader } from '../components/common/SectionHeader';
 import { SummaryCard } from '../components/common/SummaryCard';
 import { TrackifyLogo } from '../components/common/TrackifyLogo';
 import { TransactionItem } from '../components/finance/TransactionItem';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
+import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
 import { useLife } from '../context/LifeContext';
 import { useToast } from '../context/ToastContext';
@@ -39,6 +41,7 @@ import {
   toDateKey,
 } from '../services/lifeCalculations';
 import { DEFAULT_DASHBOARD_WIDGETS } from '../storage/seedDefaults';
+import { withAlpha } from '../theme/colors';
 import { useTheme } from '../theme/ThemeContext';
 import type { TimeframeView, TransactionType } from '../types/finance.types';
 import type { DashboardWidgetId } from '../types/life.types';
@@ -58,6 +61,7 @@ type DashboardScreenProps = {
   onOpenGoals: () => void;
   onOpenGlobalSearch: () => void;
   onOpenUpdates: () => void;
+  onOpenAccount: () => void;
 };
 
 const TIMEFRAMES: ReadonlyArray<{ id: TimeframeView; label: string }> = [
@@ -80,8 +84,10 @@ export function DashboardScreen({
   onOpenGoals,
   onOpenGlobalSearch,
   onOpenUpdates,
+  onOpenAccount,
 }: DashboardScreenProps): React.JSX.Element {
   const { colors, radius, spacing, typography } = useTheme();
+  const { session } = useAuth();
   const {
     preferences,
     transactions,
@@ -216,12 +222,14 @@ export function DashboardScreen({
   const quickModuleButtons: Array<{
     label: string;
     icon: AppIconName;
+    tint: string;
     onPress: () => void;
     badge?: string;
   }> = [
     {
       label: 'Tasks',
       icon: 'tasks',
+      tint: colors.primary,
       onPress: onOpenTasks,
       badge:
         tasksSummary.pendingCount > 0
@@ -231,69 +239,175 @@ export function DashboardScreen({
     {
       label: 'Habits',
       icon: 'habits',
+      tint: colors.income,
       onPress: onOpenHabits,
       badge:
         habits.length > 0 ? `${habitsDoneToday}/${habits.length}` : undefined,
     },
-    { label: 'Calendar', icon: 'calendar', onPress: onOpenCalendar },
-    { label: 'Notes', icon: 'notes', onPress: onOpenNotes },
+    {
+      label: 'Calendar',
+      icon: 'calendar',
+      tint: colors.info,
+      onPress: onOpenCalendar,
+      badge:
+        upcomingEvents.length > 0 ? String(upcomingEvents.length) : undefined,
+    },
+    {
+      label: 'Notes',
+      icon: 'notes',
+      tint: colors.warning,
+      onPress: onOpenNotes,
+    },
     {
       label: 'Goals',
       icon: 'goals',
+      tint: colors.income,
       onPress: onOpenGoals,
       badge: goals.length > 0 ? String(goals.length) : undefined,
     },
+    {
+      label: 'Alerts',
+      icon: 'bell',
+      tint: totalAlertsCount > 0 ? colors.danger : colors.textSecondary,
+      onPress: onOpenReminders,
+      badge: totalAlertsCount > 0 ? String(totalAlertsCount) : undefined,
+    },
   ];
+
+  const renderCardLink = (label: string, onPress: () => void) => (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.cardLinkPill,
+        {
+          backgroundColor: colors.primarySoft,
+          borderColor: withAlpha(colors.primary, 0.25),
+          borderRadius: radius.pill,
+          opacity: pressed ? 0.72 : 1,
+        },
+      ]}
+    >
+      <Text
+        numberOfLines={1}
+        style={[
+          typography.micro,
+          { color: colors.primary, fontWeight: '700', letterSpacing: 0.6 },
+        ]}
+      >
+        {label}
+      </Text>
+      <AppIcon name="chevron-right" size={11} color={colors.primary} />
+    </Pressable>
+  );
 
   const renderWidget = (id: DashboardWidgetId): React.JSX.Element | null => {
     switch (id) {
-      case 'todayOverview':
+      case 'todayOverview': {
+        const snapshotTiles: Array<{
+          label: string;
+          value: string;
+          icon: AppIconName;
+          tint: string;
+          onPress?: () => void;
+        }> = [
+          {
+            label: 'SPENT TODAY',
+            value: formatCurrency(metrics.todaySpending, preferences.currency),
+            icon: 'arrow-up',
+            tint: colors.primary,
+            onPress: () => onNavigateTab('Transactions'),
+          },
+          {
+            label: 'TASKS LEFT',
+            value: String(tasksSummary.pendingCount),
+            icon: 'tasks',
+            tint: tasksSummary.overdueCount > 0 ? colors.danger : colors.text,
+            onPress: onOpenTasks,
+          },
+          {
+            label: 'HABITS DONE',
+            value: `${habitsDoneToday}/${habitSummaries.length}`,
+            icon: 'habits',
+            tint: colors.income,
+            onPress: onOpenHabits,
+          },
+          {
+            label: 'UPCOMING',
+            value: String(upcomingEvents.length),
+            icon: 'calendar',
+            tint: colors.info,
+            onPress: onOpenCalendar,
+          },
+        ];
+
         return (
           <AppCard
             key="todayOverview"
-            title="TODAY'S OVERVIEW"
+            title="TODAY'S SNAPSHOT"
             subtitle={formatShortDate(new Date().toISOString())}
+            showDot
+            elevated
           >
-            <View style={styles.overviewRow}>
-              <Pressable onPress={onOpenTasks} style={styles.overviewCell}>
-                <Text style={[typography.amountRow, { color: colors.text }]}>
-                  {tasksSummary.pendingCount}
-                </Text>
-                <Text style={[typography.micro, { color: colors.textMuted }]}>
-                  Tasks Left
-                </Text>
-              </Pressable>
-              <Pressable onPress={onOpenHabits} style={styles.overviewCell}>
-                <Text style={[typography.amountRow, { color: colors.income }]}>
-                  {habitsDoneToday}/{habitSummaries.length}
-                </Text>
-                <Text style={[typography.micro, { color: colors.textMuted }]}>
-                  Habits
-                </Text>
-              </Pressable>
-              <Pressable onPress={onOpenCalendar} style={styles.overviewCell}>
-                <Text style={[typography.amountRow, { color: colors.info }]}>
-                  {upcomingEvents.length}
-                </Text>
-                <Text style={[typography.micro, { color: colors.textMuted }]}>
-                  Upcoming
-                </Text>
-              </Pressable>
-              <View style={styles.overviewCell}>
-                <Text style={[typography.amountRow, { color: colors.primary }]}>
-                  {formatCurrency(metrics.todaySpending, preferences.currency)}
-                </Text>
-                <Text style={[typography.micro, { color: colors.textMuted }]}>
-                  Spent Today
-                </Text>
-              </View>
+            <View style={styles.bentoGrid}>
+              {[snapshotTiles.slice(0, 2), snapshotTiles.slice(2, 4)].map(
+                (pair, rIdx) => (
+                  <View key={rIdx} style={styles.bentoRow}>
+                    {pair.map(tile => (
+                      <Pressable
+                        key={tile.label}
+                        accessibilityRole="button"
+                        onPress={tile.onPress}
+                        style={({ pressed }) => [
+                          styles.bentoTile,
+                          {
+                            backgroundColor: colors.surfaceMuted,
+                            borderColor: colors.border,
+                            borderRadius: radius.md,
+                            opacity: pressed ? 0.78 : 1,
+                          },
+                        ]}
+                      >
+                        <View style={styles.bentoTileTop}>
+                          <Text
+                            numberOfLines={1}
+                            style={[
+                              typography.micro,
+                              { color: colors.textMuted, flex: 1 },
+                            ]}
+                          >
+                            {tile.label}
+                          </Text>
+                          <AppIcon
+                            name={tile.icon}
+                            size={13}
+                            color={tile.tint}
+                          />
+                        </View>
+                        <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.76}
+                          style={[
+                            typography.amountCard,
+                            { color: tile.tint, marginTop: 6 },
+                          ]}
+                        >
+                          {tile.value}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ),
+              )}
             </View>
           </AppCard>
         );
+      }
 
       case 'balanceSummary':
         return (
-          <View key="balanceSummary">
+          <View key="balanceSummary" style={{ marginBottom: spacing.md }}>
             <View
               style={[
                 styles.segmented,
@@ -323,6 +437,7 @@ export function DashboardScreen({
                     ]}
                   >
                     <Text
+                      numberOfLines={1}
                       style={[
                         typography.micro,
                         {
@@ -361,15 +476,25 @@ export function DashboardScreen({
                 <View style={styles.heroTitleGroup}>
                   <StatusDot color={colors.primary} size={8} />
                   <Text
+                    numberOfLines={1}
                     style={[
                       typography.label,
-                      { color: colors.textMuted, marginLeft: 8 },
+                      { color: colors.textMuted, marginLeft: 8, flexShrink: 1 },
                     ]}
                   >
-                    TOTAL SPENT · {period.label}
+                    TOTAL SPENT
                   </Text>
                 </View>
-                <View style={styles.periodNav}>
+                <View
+                  style={[
+                    styles.periodNavPill,
+                    {
+                      backgroundColor: colors.surfaceMuted,
+                      borderColor: colors.border,
+                      borderRadius: radius.pill,
+                    },
+                  ]}
+                >
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Previous period"
@@ -378,36 +503,36 @@ export function DashboardScreen({
                         shiftAnchorDate(timeframe, prev, -1),
                       )
                     }
+                    style={styles.miniArrow}
+                  >
+                    <AppIcon name="arrow-left" size={12} color={colors.text} />
+                  </Pressable>
+                  <Text
+                    numberOfLines={1}
                     style={[
-                      styles.miniArrow,
-                      {
-                        backgroundColor: colors.surfaceMuted,
-                        borderRadius: radius.pill,
-                      },
+                      typography.micro,
+                      { color: colors.text, paddingHorizontal: 4 },
                     ]}
                   >
-                    <AppIcon name="arrow-left" size={13} color={colors.text} />
-                  </Pressable>
+                    {period.label}
+                  </Text>
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Next period"
                     onPress={() =>
                       setAnchorDate(prev => shiftAnchorDate(timeframe, prev, 1))
                     }
-                    style={[
-                      styles.miniArrow,
-                      {
-                        backgroundColor: colors.surfaceMuted,
-                        borderRadius: radius.pill,
-                      },
-                    ]}
+                    style={styles.miniArrow}
                   >
-                    <AppIcon name="arrow-right" size={13} color={colors.text} />
+                    <AppIcon name="arrow-right" size={12} color={colors.text} />
                   </Pressable>
                 </View>
               </View>
 
               <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.72}
                 style={[
                   typography.amountHero,
                   { color: colors.text, marginTop: spacing.sm },
@@ -417,6 +542,7 @@ export function DashboardScreen({
               </Text>
 
               <Text
+                numberOfLines={1}
                 style={[
                   typography.micro,
                   {
@@ -429,7 +555,7 @@ export function DashboardScreen({
                 {periodExpenseTxs.length} EXPENSE
                 {periodExpenseTxs.length === 1 ? '' : 'S'} RECORDED
                 {metrics.monthlyBudgetUtilisation !== null
-                  ? ` · ${metrics.monthlyBudgetUtilisation}% OF MONTHLY LIMIT`
+                  ? ` · ${metrics.monthlyBudgetUtilisation}% OF LIMIT`
                   : ''}
               </Text>
 
@@ -471,7 +597,7 @@ export function DashboardScreen({
               </View>
             </DepthSurface>
 
-            <View style={[styles.gridRow, { marginBottom: spacing.sm + 4 }]}>
+            <View style={styles.gridRow}>
               <SummaryCard
                 title="INCOME"
                 value={formatCurrency(
@@ -533,46 +659,86 @@ export function DashboardScreen({
 
       case 'quickActions':
         return (
-          <View
-            key="quickActions"
-            style={[styles.moduleStrip, { marginBottom: spacing.sm + 4 }]}
-          >
-            {quickModuleButtons.map(btn => (
-              <View key={btn.label} style={styles.moduleCol}>
-                <DepthSurface
-                  depthLevel="sm"
-                  elevated
-                  borderRadius={radius.md}
-                  padding={10}
-                  accessibilityLabel={btn.label}
-                  onPress={btn.onPress}
-                  style={styles.modulePill}
-                >
-                  <AppIcon name={btn.icon} size={16} color={colors.primary} />
-                  <Text style={[typography.micro, { color: colors.text }]}>
-                    {btn.label}
-                  </Text>
-                  {btn.badge ? (
-                    <Text
-                      style={[
-                        typography.micro,
-                        { color: colors.primary, fontSize: 10 },
-                      ]}
+          <View key="quickActions" style={{ marginBottom: spacing.md }}>
+            <SectionHeader title="LIFE HUB" />
+            <View style={styles.hubGrid}>
+              {[
+                quickModuleButtons.slice(0, 3),
+                quickModuleButtons.slice(3, 6),
+              ].map((row, rowIdx) => (
+                <View key={rowIdx} style={styles.hubRow}>
+                  {row.map(btn => (
+                    <DepthSurface
+                      key={btn.label}
+                      depthLevel="sm"
+                      elevated
+                      borderRadius={radius.md}
+                      padding={12}
+                      accessibilityLabel={btn.label}
+                      onPress={btn.onPress}
+                      containerStyle={styles.moduleCol}
+                      style={styles.modulePill}
                     >
-                      {btn.badge}
-                    </Text>
-                  ) : null}
-                </DepthSurface>
-              </View>
-            ))}
+                      <View style={styles.moduleTop}>
+                        <View
+                          style={[
+                            styles.moduleIconCircle,
+                            {
+                              backgroundColor: withAlpha(btn.tint, 0.14),
+                              borderRadius: radius.pill,
+                            },
+                          ]}
+                        >
+                          <AppIcon name={btn.icon} size={15} color={btn.tint} />
+                        </View>
+                        {btn.badge ? (
+                          <View
+                            style={[
+                              styles.moduleBadge,
+                              {
+                                backgroundColor: withAlpha(btn.tint, 0.14),
+                                borderRadius: radius.pill,
+                              },
+                            ]}
+                          >
+                            <Text
+                              numberOfLines={1}
+                              style={[
+                                typography.micro,
+                                {
+                                  color: btn.tint,
+                                  fontSize: 10,
+                                  fontWeight: '700',
+                                },
+                              ]}
+                            >
+                              {btn.badge}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          typography.bodyStrong,
+                          { color: colors.text, marginTop: 8 },
+                        ]}
+                      >
+                        {btn.label}
+                      </Text>
+                    </DepthSurface>
+                  ))}
+                </View>
+              ))}
+            </View>
           </View>
         );
 
       case 'weeklyChart':
         return (
-          <AppCard
+          <ChartContainer
             key="weeklyChart"
-            title="MONTHLY OVERVIEW"
+            title="SPENDING PULSE"
             subtitle={`Spent ${formatCurrency(
               metrics.monthSpending,
               preferences.currency,
@@ -580,48 +746,36 @@ export function DashboardScreen({
               metrics.monthIncome,
               preferences.currency,
             )}`}
-            rightSlot={
-              <Pressable onPress={() => onNavigateTab('Analytics')}>
-                <Text style={[typography.label, { color: colors.primary }]}>
-                  CHARTS →
-                </Text>
-              </Pressable>
-            }
+            onExpand={() => onNavigateTab('Analytics')}
+            legend={[
+              { label: 'Spent', color: colors.primary },
+              { label: 'Income', color: colors.income },
+            ]}
           >
-            <ChartContainer
-              title="SPENDING PULSE"
-              subtitle="Tap any bar to inspect entries"
-              onExpand={() => onNavigateTab('Analytics')}
-              legend={[
-                { label: 'Spent', color: colors.primary },
-                { label: 'Income', color: colors.income },
-              ]}
-            >
-              <InteractiveBarChart
-                data={trendSeries.map(pt => ({
-                  key: pt.key,
-                  label: pt.label,
-                  primaryValue: pt.expense,
-                  secondaryValue: pt.income,
-                  color: colors.primary,
-                  secondaryColor: colors.income,
-                }))}
-                currency={preferences.currency}
-                primaryLabel="Spent"
-                secondaryLabel="Income"
-                onSelectBar={bar => {
-                  const point = trendSeries.find(p => p.key === bar.key);
-                  if (!point) return;
-                  openBreakdown(
-                    `Activity · ${point.label}`,
-                    `${point.transactions.length} transactions`,
-                    point.expense,
-                    point.transactions,
-                  );
-                }}
-              />
-            </ChartContainer>
-          </AppCard>
+            <InteractiveBarChart
+              data={trendSeries.map(pt => ({
+                key: pt.key,
+                label: pt.label,
+                primaryValue: pt.expense,
+                secondaryValue: pt.income,
+                color: colors.primary,
+                secondaryColor: colors.income,
+              }))}
+              currency={preferences.currency}
+              primaryLabel="Spent"
+              secondaryLabel="Income"
+              onSelectBar={bar => {
+                const point = trendSeries.find(p => p.key === bar.key);
+                if (!point) return;
+                openBreakdown(
+                  `Activity · ${point.label}`,
+                  `${point.transactions.length} transactions`,
+                  point.expense,
+                  point.transactions,
+                );
+              }}
+            />
+          </ChartContainer>
         );
 
       case 'budgetProgress':
@@ -630,13 +784,8 @@ export function DashboardScreen({
             key="budgetProgress"
             title="TOP CATEGORIES"
             subtitle={period.label}
-            rightSlot={
-              <Pressable onPress={() => onNavigateTab('Analytics')}>
-                <Text style={[typography.label, { color: colors.primary }]}>
-                  ALL →
-                </Text>
-              </Pressable>
-            }
+            showDot
+            rightSlot={renderCardLink('ALL', () => onNavigateTab('Analytics'))}
           >
             {metrics.topCategories.length === 0 ? (
               <EmptyState
@@ -647,7 +796,7 @@ export function DashboardScreen({
                 onAction={() => onOpenAddTransaction('expense')}
               />
             ) : (
-              metrics.topCategories.map(cat => (
+              metrics.topCategories.map((cat, idx) => (
                 <Pressable
                   key={cat.categoryId}
                   accessibilityRole="button"
@@ -666,6 +815,10 @@ export function DashboardScreen({
                     styles.catRow,
                     {
                       borderBottomColor: colors.border,
+                      borderBottomWidth:
+                        idx < metrics.topCategories.length - 1
+                          ? StyleSheet.hairlineWidth
+                          : 0,
                       opacity: pressed ? 0.72 : 1,
                     },
                   ]}
@@ -689,18 +842,24 @@ export function DashboardScreen({
                         />
                       </View>
                       <Text
-                        style={[typography.bodyStrong, { color: colors.text }]}
+                        numberOfLines={1}
+                        style={[
+                          typography.bodyStrong,
+                          { color: colors.text, flexShrink: 1 },
+                        ]}
                       >
                         {cat.categoryName}
                       </Text>
                     </View>
                     <View style={styles.catRight}>
                       <Text
+                        numberOfLines={1}
                         style={[typography.amountRow, { color: colors.text }]}
                       >
                         {formatCurrency(cat.amount, preferences.currency)}
                       </Text>
                       <Text
+                        numberOfLines={1}
                         style={[
                           typography.micro,
                           { color: colors.textMuted, marginLeft: 8 },
@@ -722,27 +881,22 @@ export function DashboardScreen({
           </AppCard>
         );
 
-      case 'pendingTasks':
+      case 'pendingTasks': {
+        const visibleTasks = tasksSummary.orderedPending.slice(0, 4);
         return (
           <AppCard
             key="pendingTasks"
             title="PENDING TASKS"
             subtitle={`${tasksSummary.pendingCount} active · ${tasksSummary.overdueCount} overdue`}
-            rightSlot={
-              <Pressable onPress={onOpenTasks}>
-                <Text style={[typography.label, { color: colors.primary }]}>
-                  MANAGE →
-                </Text>
-              </Pressable>
-            }
+            showDot
+            rightSlot={renderCardLink('MANAGE', onOpenTasks)}
           >
-            {tasksSummary.orderedPending.length === 0 ? (
+            {visibleTasks.length === 0 ? (
               <Text style={[typography.caption, { color: colors.textMuted }]}>
-                All caught up — tap MANAGE to add new tasks or recurring
-                checklists.
+                All caught up — tap MANAGE to add tasks or recurring checklists.
               </Text>
             ) : (
-              tasksSummary.orderedPending.slice(0, 4).map(task => (
+              visibleTasks.map((task, idx) => (
                 <Pressable
                   key={task.id}
                   onPress={() => {
@@ -755,7 +909,13 @@ export function DashboardScreen({
                   }}
                   style={[
                     styles.miniListRow,
-                    { borderBottomColor: colors.border },
+                    {
+                      borderBottomColor: colors.border,
+                      borderBottomWidth:
+                        idx < visibleTasks.length - 1
+                          ? StyleSheet.hairlineWidth
+                          : 0,
+                    },
                   ]}
                 >
                   <AppIcon name="tasks" size={16} color={colors.primary} />
@@ -768,37 +928,38 @@ export function DashboardScreen({
                   >
                     {task.title}
                   </Text>
-                  <Text style={[typography.micro, { color: colors.textMuted }]}>
+                  <Text
+                    numberOfLines={1}
+                    style={[typography.micro, { color: colors.textMuted }]}
+                  >
                     {task.dueAtIso
                       ? formatShortDate(task.dueAtIso)
-                      : task.priority}
+                      : task.priority.toUpperCase()}
                   </Text>
                 </Pressable>
               ))
             )}
           </AppCard>
         );
+      }
 
-      case 'habitProgress':
+      case 'habitProgress': {
+        const visibleHabits = habitSummaries.slice(0, 4);
         return (
           <AppCard
             key="habitProgress"
             title="DAILY HABITS"
             subtitle={`${habitsDoneToday}/${habitSummaries.length} completed today`}
-            rightSlot={
-              <Pressable onPress={onOpenHabits}>
-                <Text style={[typography.label, { color: colors.primary }]}>
-                  HABITS →
-                </Text>
-              </Pressable>
-            }
+            showDot
+            accentTint={colors.income}
+            rightSlot={renderCardLink('HABITS', onOpenHabits)}
           >
-            {habitSummaries.length === 0 ? (
+            {visibleHabits.length === 0 ? (
               <Text style={[typography.caption, { color: colors.textMuted }]}>
                 No habits configured yet — track streaks & consistency daily.
               </Text>
             ) : (
-              habitSummaries.slice(0, 4).map(({ habit, stats }) => (
+              visibleHabits.map(({ habit, stats }, idx) => (
                 <Pressable
                   key={habit.id}
                   onPress={() => {
@@ -807,7 +968,13 @@ export function DashboardScreen({
                   }}
                   style={[
                     styles.miniListRow,
-                    { borderBottomColor: colors.border },
+                    {
+                      borderBottomColor: colors.border,
+                      borderBottomWidth:
+                        idx < visibleHabits.length - 1
+                          ? StyleSheet.hairlineWidth
+                          : 0,
+                    },
                   ]}
                 >
                   <View
@@ -822,6 +989,7 @@ export function DashboardScreen({
                     ]}
                   />
                   <Text
+                    numberOfLines={1}
                     style={[
                       typography.bodyStrong,
                       { color: colors.text, flex: 1, marginLeft: 10 },
@@ -829,16 +997,20 @@ export function DashboardScreen({
                   >
                     {habit.title}
                   </Text>
-                  <Text style={[typography.micro, { color: colors.textMuted }]}>
+                  <Text
+                    numberOfLines={1}
+                    style={[typography.micro, { color: colors.textMuted }]}
+                  >
                     {stats.todayCompleted
-                      ? `Done • ${stats.currentStreak}d streak`
-                      : `Tap to log • ${stats.currentStreak}d`}
+                      ? `DONE · ${stats.currentStreak}D`
+                      : `LOG · ${stats.currentStreak}D`}
                   </Text>
                 </Pressable>
               ))
             )}
           </AppCard>
         );
+      }
 
       case 'upcomingEvents':
         return (
@@ -846,30 +1018,33 @@ export function DashboardScreen({
             key="upcomingEvents"
             title="UPCOMING EVENTS"
             subtitle={`${upcomingEvents.length} scheduled`}
-            rightSlot={
-              <Pressable onPress={onOpenCalendar}>
-                <Text style={[typography.label, { color: colors.primary }]}>
-                  CALENDAR →
-                </Text>
-              </Pressable>
-            }
+            showDot
+            accentTint={colors.info}
+            rightSlot={renderCardLink('CALENDAR', onOpenCalendar)}
           >
             {upcomingEvents.length === 0 ? (
               <Text style={[typography.caption, { color: colors.textMuted }]}>
                 No upcoming events — schedule dates & milestones in Calendar.
               </Text>
             ) : (
-              upcomingEvents.map(ev => (
+              upcomingEvents.map((ev, idx) => (
                 <Pressable
                   key={ev.id}
                   onPress={onOpenCalendar}
                   style={[
                     styles.miniListRow,
-                    { borderBottomColor: colors.border },
+                    {
+                      borderBottomColor: colors.border,
+                      borderBottomWidth:
+                        idx < upcomingEvents.length - 1
+                          ? StyleSheet.hairlineWidth
+                          : 0,
+                    },
                   ]}
                 >
                   <StatusDot color={ev.color} size={8} />
                   <Text
+                    numberOfLines={1}
                     style={[
                       typography.body,
                       { color: colors.text, flex: 1, marginLeft: 10 },
@@ -877,7 +1052,10 @@ export function DashboardScreen({
                   >
                     {ev.title}
                   </Text>
-                  <Text style={[typography.micro, { color: colors.textMuted }]}>
+                  <Text
+                    numberOfLines={1}
+                    style={[typography.micro, { color: colors.textMuted }]}
+                  >
                     {formatShortDate(ev.dateIso)}
                   </Text>
                 </Pressable>
@@ -886,41 +1064,51 @@ export function DashboardScreen({
           </AppCard>
         );
 
-      case 'savingsGoals':
+      case 'savingsGoals': {
+        const visibleGoals = goals.slice(0, 3);
         return (
           <AppCard
             key="savingsGoals"
             title="GOALS"
-            subtitle={`${goals.length} active goal(s)`}
-            rightSlot={
-              <Pressable onPress={onOpenGoals}>
-                <Text style={[typography.label, { color: colors.primary }]}>
-                  GOALS →
-                </Text>
-              </Pressable>
-            }
+            subtitle={`${goals.length} active goal${
+              goals.length === 1 ? '' : 's'
+            }`}
+            showDot
+            accentTint={colors.income}
+            rightSlot={renderCardLink('GOALS', onOpenGoals)}
           >
-            {goals.length === 0 ? (
+            {visibleGoals.length === 0 ? (
               <Text style={[typography.caption, { color: colors.textMuted }]}>
                 Create savings or personal goals to monitor targets.
               </Text>
             ) : (
-              goals.slice(0, 3).map(g => {
+              visibleGoals.map((g, idx) => {
                 const prog = getGoalProgress(g);
                 return (
                   <Pressable
                     key={g.id}
                     onPress={onOpenGoals}
-                    style={{ marginBottom: spacing.sm }}
+                    style={{
+                      marginBottom:
+                        idx < visibleGoals.length - 1 ? spacing.sm + 2 : 0,
+                    }}
                   >
                     <View style={styles.catTop}>
                       <Text
-                        style={[typography.bodyStrong, { color: colors.text }]}
+                        numberOfLines={1}
+                        style={[
+                          typography.bodyStrong,
+                          { color: colors.text, flex: 1 },
+                        ]}
                       >
                         {g.title}
                       </Text>
                       <Text
-                        style={[typography.micro, { color: colors.textMuted }]}
+                        numberOfLines={1}
+                        style={[
+                          typography.micro,
+                          { color: colors.textMuted, marginLeft: 8 },
+                        ]}
                       >
                         {prog.percent}%
                       </Text>
@@ -937,6 +1125,7 @@ export function DashboardScreen({
             )}
           </AppCard>
         );
+      }
 
       case 'recentTransactions':
         return (
@@ -944,13 +1133,10 @@ export function DashboardScreen({
             key="recentTransactions"
             title="RECENT ACTIVITY"
             subtitle="Tap any row to edit or duplicate"
-            rightSlot={
-              <Pressable onPress={() => onNavigateTab('Transactions')}>
-                <Text style={[typography.label, { color: colors.primary }]}>
-                  LOG →
-                </Text>
-              </Pressable>
-            }
+            showDot
+            rightSlot={renderCardLink('LOG', () =>
+              onNavigateTab('Transactions'),
+            )}
           >
             {metrics.recentTransactions.length === 0 ? (
               <EmptyState
@@ -980,25 +1166,14 @@ export function DashboardScreen({
   return (
     <ScreenContainer bottomPadding={20}>
       {/* Top Minimal Brand Bar */}
-      <View style={[styles.topHeader, { marginBottom: spacing.md }]}>
-        <TrackifyLogo
-          size={34}
-          showWordmark
-          showBetaBadge
-          tagline="PERSONAL WORKSPACE"
-        />
+      <View style={[styles.topHeader, { marginBottom: spacing.sm + 2 }]}>
+        <TrackifyLogo size={32} showWordmark showBetaBadge />
         <View style={styles.headerActions}>
           <CircleIconButton
             icon="search"
             accessibilityLabel="Global Search"
             size={34}
             onPress={onOpenGlobalSearch}
-          />
-          <CircleIconButton
-            icon="sliders"
-            accessibilityLabel="Customize Dashboard Widgets"
-            size={34}
-            onPress={() => setCustomizerOpen(true)}
           />
           <CircleIconButton
             icon="bell"
@@ -1013,7 +1188,76 @@ export function DashboardScreen({
             size={34}
             onPress={onOpenSettings}
           />
+          {session?.user.pictureUrl ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Google account ${session.user.name}`}
+              onPress={onOpenAccount}
+            >
+              <Image
+                source={{ uri: session.user.pictureUrl }}
+                style={[
+                  styles.avatarBtn,
+                  {
+                    borderColor: colors.primary,
+                    borderRadius: radius.pill,
+                  },
+                ]}
+              />
+            </Pressable>
+          ) : (
+            <CircleIconButton
+              icon="users"
+              accessibilityLabel="Google Account & Sync"
+              size={34}
+              badgeDot={Boolean(session)}
+              onPress={onOpenAccount}
+            />
+          )}
         </View>
+      </View>
+
+      {/* Workspace Strip + Customize Control */}
+      <View
+        style={[
+          styles.workspaceBar,
+          {
+            borderBottomColor: colors.border,
+            paddingBottom: spacing.sm,
+            marginBottom: spacing.md,
+          },
+        ]}
+      >
+        <Text
+          numberOfLines={1}
+          style={[typography.micro, { color: colors.textMuted, flex: 1 }]}
+        >
+          {session
+            ? `${session.user.name.toUpperCase()} · WORKSPACE`
+            : 'PERSONAL WORKSPACE'}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Customize Dashboard Widgets"
+          onPress={() => setCustomizerOpen(true)}
+          style={({ pressed }) => [
+            styles.customizePill,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radius.pill,
+              opacity: pressed ? 0.72 : 1,
+            },
+          ]}
+        >
+          <AppIcon name="sliders" size={12} color={colors.text} />
+          <Text
+            numberOfLines={1}
+            style={[typography.micro, { color: colors.text, marginLeft: 5 }]}
+          >
+            CUSTOMIZE
+          </Text>
+        </Pressable>
       </View>
 
       {/* App Update Available Banner */}
@@ -1125,11 +1369,41 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 0,
+  },
+  avatarBtn: {
+    width: 34,
+    height: 34,
+    borderWidth: 1.5,
+  },
+  workspaceBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 10,
+  },
+  customizePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    flexShrink: 0,
+  },
+  cardLinkPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    borderWidth: 1,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
   },
   bannerRow: {
     flexDirection: 'row',
@@ -1146,26 +1420,57 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
-  overviewRow: {
+  bentoGrid: {
+    gap: 10,
+  },
+  bentoRow: {
     flexDirection: 'row',
+    gap: 10,
+  },
+  bentoTile: {
+    flex: 1,
+    borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    minHeight: 74,
+    justifyContent: 'space-between',
+  },
+  bentoTileTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 6,
   },
-  overviewCell: {
-    flex: 1,
-    alignItems: 'center',
+  hubGrid: {
+    gap: 8,
   },
-  moduleStrip: {
+  hubRow: {
     flexDirection: 'row',
-    gap: 6,
+    gap: 8,
   },
   moduleCol: {
     flex: 1,
   },
   modulePill: {
+    flex: 1,
+    minHeight: 74,
+    justifyContent: 'space-between',
+  },
+  moduleTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  moduleIconCircle: {
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+  },
+  moduleBadge: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
   },
   segmented: {
     flexDirection: 'row',
@@ -1187,14 +1492,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
   },
-  periodNav: {
+  periodNavPill: {
     flexDirection: 'row',
-    gap: 6,
+    alignItems: 'center',
+    borderWidth: 1,
+    paddingHorizontal: 4,
+    paddingVertical: 2,
+    flexShrink: 0,
   },
   miniArrow: {
-    width: 28,
-    height: 28,
+    width: 24,
+    height: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1212,18 +1522,20 @@ const styles = StyleSheet.create({
   },
   catRow: {
     paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   catTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 8,
+    gap: 10,
   },
   catLeft: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+    flex: 1,
+    minWidth: 0,
   },
   catIcon: {
     width: 28,
@@ -1231,16 +1543,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   catRight: {
     flexDirection: 'row',
     alignItems: 'baseline',
+    flexShrink: 0,
   },
   miniListRow: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 9,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 6,
   },
   habitDot: {
     width: 14,

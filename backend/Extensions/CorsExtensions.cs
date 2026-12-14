@@ -13,7 +13,7 @@ public static class CorsExtensions
         services.AddCors(options =>
             options.AddPolicy(PolicyName, policy =>
                 policy.WithOrigins(settings.AllowedOrigins)
-                      .WithMethods("GET")
+                      .WithMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                       .AllowAnyHeader()));
 
         return services;

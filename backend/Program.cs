@@ -3,10 +3,11 @@ using Trackify.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Configuration.AddLocalEnvFile(builder.Environment.ContentRootPath);
 builder.Services.AddControllers();
 builder.Services.AddAppCors(builder.Configuration);
 builder.Services.AddDatabase(builder.Configuration);
-builder.Services.AddApplicationServices();
+builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddSwaggerDocumentation();
 
 var app = builder.Build();
