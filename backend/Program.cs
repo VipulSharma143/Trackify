@@ -1,6 +1,8 @@
 using Trackify.Api.Extensions;
 using Trackify.Api.Middleware;
 
+EnvironmentExtensions.PreloadLocalEnvFile();
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Configuration.AddLocalEnvFile(builder.Environment.ContentRootPath);

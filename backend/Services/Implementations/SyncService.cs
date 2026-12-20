@@ -9,7 +9,7 @@ using Trackify.Api.Services.Interfaces;
 
 namespace Trackify.Api.Services.Implementations;
 
-public sealed class SyncService(IMongoDatabase database) : ISyncService
+public sealed class SyncService(IMongoDatabaseProvider databaseProvider) : ISyncService
 {
     private const string WorkspacesCollectionName = "user_workspaces";
     private static readonly JsonWriterSettings StrictJson = new()
@@ -17,8 +17,8 @@ public sealed class SyncService(IMongoDatabase database) : ISyncService
         OutputMode = JsonOutputMode.RelaxedExtendedJson,
     };
 
-    private readonly IMongoCollection<UserWorkspaceDocument> _workspaces =
-        database.GetCollection<UserWorkspaceDocument>(WorkspacesCollectionName);
+    private IMongoCollection<UserWorkspaceDocument> Workspaces =>
+        databaseProvider.GetDatabase().GetCollection<UserWorkspaceDocument>(WorkspacesCollectionName);
 
     private int _indexesReady;
 
@@ -27,7 +27,7 @@ public sealed class SyncService(IMongoDatabase database) : ISyncService
         string email,
         CancellationToken cancellationToken)
     {
-        var doc = await _workspaces
+        var doc = await Workspaces
             .Find(w => w.UserId == userId)
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -40,7 +40,7 @@ public sealed class SyncService(IMongoDatabase database) : ISyncService
         string userId,
         CancellationToken cancellationToken)
     {
-        var doc = await _workspaces
+        var doc = await Workspaces
             .Find(w => w.UserId == userId)
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -105,7 +105,7 @@ public sealed class SyncService(IMongoDatabase database) : ISyncService
             Goals = ToBsonList(request.Goals),
         };
 
-        await _workspaces.ReplaceOneAsync(
+        await Workspaces.ReplaceOneAsync(
             w => w.Id == userId,
             document,
             new ReplaceOptions { IsUpsert = true },
@@ -126,7 +126,7 @@ public sealed class SyncService(IMongoDatabase database) : ISyncService
             var index = new CreateIndexModel<UserWorkspaceDocument>(
                 Builders<UserWorkspaceDocument>.IndexKeys.Ascending(w => w.UserId),
                 new CreateIndexOptions { Unique = true, Name = "idx_workspaces_user_id" });
-            await _workspaces.Indexes.CreateOneAsync(index, cancellationToken: cancellationToken);
+            await Workspaces.Indexes.CreateOneAsync(index, cancellationToken: cancellationToken);
         }
         catch
         {

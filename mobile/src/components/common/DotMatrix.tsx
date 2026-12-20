@@ -1,6 +1,9 @@
+import { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { withAlpha } from '../../theme/colors';
 import { useTheme } from '../../theme/ThemeContext';
+
+const DIVIDER_INDICES = Array.from({ length: 24 }, (_, i) => i);
 
 type DotMatrixProgressProps = {
   percent: number;
@@ -12,7 +15,7 @@ type DotMatrixProgressProps = {
 /**
  * Nothing-style discrete dot-matrix progress gauge.
  */
-export function DotMatrixProgress({
+export const DotMatrixProgress = memo(function DotMatrixProgress({
   percent,
   dots = 18,
   activeColor,
@@ -30,40 +33,39 @@ export function DotMatrixProgress({
         return (
           <View
             key={idx}
-            style={[
-              styles.dot,
-              {
-                width: size,
-                height: size,
-                borderRadius: size / 2,
-                backgroundColor: active ? tint : colors.dotInactive,
-              },
-            ]}
+            style={{
+              width: size,
+              height: size,
+              borderRadius: size / 2,
+              backgroundColor: active ? tint : colors.dotInactive,
+            }}
           />
         );
       })}
     </View>
   );
-}
+});
 
-export function DotMatrixDivider(): React.JSX.Element {
-  const { colors, spacing } = useTheme();
-  return (
-    <View style={[styles.dividerRow, { marginVertical: spacing.sm }]}>
-      {Array.from({ length: 24 }).map((_, idx) => (
-        <View
-          key={idx}
-          style={[styles.microDot, { backgroundColor: colors.border }]}
-        />
-      ))}
-    </View>
-  );
-}
+export const DotMatrixDivider = memo(
+  function DotMatrixDivider(): React.JSX.Element {
+    const { colors, spacing } = useTheme();
+    return (
+      <View style={[styles.dividerRow, { marginVertical: spacing.sm }]}>
+        {DIVIDER_INDICES.map(idx => (
+          <View
+            key={idx}
+            style={[styles.microDot, { backgroundColor: colors.border }]}
+          />
+        ))}
+      </View>
+    );
+  },
+);
 
 /**
  * Subtle Nothing OS 5.0 3x2 micro dot-matrix glyph accent for elevated panels.
  */
-export function DotMatrixGlyph({
+export const DotMatrixGlyph = memo(function DotMatrixGlyph({
   color,
   rows = 2,
   cols = 4,
@@ -98,9 +100,9 @@ export function DotMatrixGlyph({
       ))}
     </View>
   );
-}
+});
 
-export function StatusDot({
+export const StatusDot = memo(function StatusDot({
   color,
   size = 7,
 }: {
@@ -117,7 +119,7 @@ export function StatusDot({
       }}
     />
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {
@@ -127,7 +129,6 @@ const styles = StyleSheet.create({
     gap: 4,
     width: '100%',
   },
-  dot: {},
   dividerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',

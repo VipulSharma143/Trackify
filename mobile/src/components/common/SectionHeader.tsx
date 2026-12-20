@@ -1,8 +1,16 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
+import {
+  Animated,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { withAlpha } from '../../theme/colors';
 import { useTheme } from '../../theme/ThemeContext';
 import { AppIcon } from './AppIcon';
-import { StatusDot } from './DotMatrix';
+import { PulseGlowDot } from './Motion';
 
 type SectionHeaderProps = {
   title: string;
@@ -27,6 +35,17 @@ export function SectionHeader({
 }: SectionHeaderProps): React.JSX.Element {
   const { colors, radius, spacing, typography } = useTheme();
   const tint = dotColor ?? colors.primary;
+  const pillScale = useRef(new Animated.Value(1)).current;
+  const useNative = Platform.OS !== 'web';
+
+  const pressPill = (toValue: number) => {
+    Animated.spring(pillScale, {
+      toValue,
+      friction: 8,
+      tension: 260,
+      useNativeDriver: useNative,
+    }).start();
+  };
 
   return (
     <View
@@ -34,12 +53,12 @@ export function SectionHeader({
     >
       <View style={styles.left}>
         <View style={styles.titleLine}>
-          <StatusDot color={tint} size={6} />
+          <PulseGlowDot color={tint} size={6} />
           <Text
             numberOfLines={1}
             style={[
               typography.label,
-              { color: colors.text, marginLeft: 7, flexShrink: 1 },
+              { color: colors.text, marginLeft: 6, flexShrink: 1 },
             ]}
           >
             {title}
@@ -63,26 +82,31 @@ export function SectionHeader({
           accessibilityRole="button"
           accessibilityLabel={actionLabel}
           onPress={onAction}
-          style={({ pressed }) => [
-            styles.actionPill,
-            {
-              backgroundColor: withAlpha(tint, 0.1),
-              borderColor: withAlpha(tint, 0.28),
-              borderRadius: radius.pill,
-              opacity: pressed ? 0.72 : 1,
-            },
-          ]}
+          onPressIn={() => pressPill(0.92)}
+          onPressOut={() => pressPill(1)}
         >
-          <Text
-            numberOfLines={1}
+          <Animated.View
             style={[
-              typography.micro,
-              { color: tint, fontWeight: '700', letterSpacing: 0.6 },
+              styles.actionPill,
+              {
+                backgroundColor: withAlpha(tint, 0.12),
+                borderColor: withAlpha(tint, 0.34),
+                borderRadius: radius.pill,
+                transform: [{ scale: pillScale }],
+              },
             ]}
           >
-            {actionLabel}
-          </Text>
-          <AppIcon name="chevron-right" size={12} color={tint} />
+            <Text
+              numberOfLines={1}
+              style={[
+                typography.micro,
+                { color: tint, fontWeight: '700', letterSpacing: 0.6 },
+              ]}
+            >
+              {actionLabel}
+            </Text>
+            <AppIcon name="chevron-right" size={12} color={tint} />
+          </Animated.View>
         </Pressable>
       ) : null}
     </View>

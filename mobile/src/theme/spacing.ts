@@ -34,21 +34,21 @@ export function getElevationStyle(
   if (level === 'none' || level === 'sm') {
     return {};
   }
-  const opacityScale = isDark ? 0.45 : 0.08;
+  const opacityScale = isDark ? 0.56 : 0.11;
   if (level === 'md') {
     return {
       shadowColor,
       shadowOffset: { width: 0, height: 6 },
       shadowOpacity: opacityScale,
       shadowRadius: 14,
-      elevation: 4,
+      elevation: 5,
     };
   }
   return {
     shadowColor,
     shadowOffset: { width: 0, height: 12 },
-    shadowOpacity: opacityScale * 1.4,
+    shadowOpacity: opacityScale * 1.45,
     shadowRadius: 24,
-    elevation: 8,
+    elevation: 10,
   };
 }

@@ -75,9 +75,21 @@ export function AppNavigator(): React.JSX.Element {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Screen name="Splash" component={SplashScreen} />
-        <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-        <Stack.Screen name="MainTabs" component={MainTabsScreen} />
+        <Stack.Screen
+          name="Splash"
+          component={SplashScreen}
+          options={{ animation: 'fade', animationDuration: 160 }}
+        />
+        <Stack.Screen
+          name="Onboarding"
+          component={OnboardingScreen}
+          options={{ animation: 'fade', animationDuration: 180 }}
+        />
+        <Stack.Screen
+          name="MainTabs"
+          component={MainTabsScreen}
+          options={{ animation: 'fade', animationDuration: 180 }}
+        />
         <Stack.Screen name="Settings" component={SettingsScreen} />
         <Stack.Screen
           name="TransactionForm"

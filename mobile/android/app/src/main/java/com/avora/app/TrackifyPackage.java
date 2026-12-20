@@ -1,4 +1,4 @@
-package com.example.myapp;
+package com.avora.app;
 
 import com.facebook.react.ReactPackage;
 import com.facebook.react.bridge.NativeModule;

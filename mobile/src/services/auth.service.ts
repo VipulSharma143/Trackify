@@ -4,18 +4,24 @@ import {
   createRandomUrlToken,
   exchangeGoogleWithBackend,
   parseQueryParams,
-  resolveGoogleClientId,
 } from './authShared';
+import { resolveAuthConfiguration } from './firebaseAuth';
 import { sha256Base64UrlSync } from './security.service';
 
 export * from './authShared';
 
-const ANDROID_OAUTH_REDIRECT_URI = 'com.example.myapp:/oauth2redirect';
+const ANDROID_OAUTH_REDIRECT_URI = 'com.avora.app:/oauth2redirect';
 
 export async function startGoogleSignIn(
   config: AccountSyncConfig,
 ): Promise<AuthSession> {
-  const clientId = await resolveGoogleClientId(config);
+  const resolved = await resolveAuthConfiguration(config);
+  const clientId = resolved.googleClientId;
+  if (!clientId) {
+    throw new Error(
+      'Google sign-in on Android requires GoogleAuth__ClientIds__0 (Web or Android OAuth Client ID from Firebase Console) in .env.',
+    );
+  }
 
   const state = createRandomUrlToken(24);
   const codeVerifier = createRandomUrlToken(64);

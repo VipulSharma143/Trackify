@@ -40,8 +40,8 @@ export function AppButton({
     if (disabled) return;
     Animated.spring(pressAnim, {
       toValue,
-      friction: 7,
-      tension: 200,
+      friction: 8,
+      tension: 280,
       useNativeDriver: useNative,
     }).start();
   };
@@ -86,11 +86,11 @@ export function AppButton({
 
   const scale = pressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [1, 0.975],
+    outputRange: [1, 0.965],
   });
   const translateY = pressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 1.5],
+    outputRange: [0, 2],
   });
 
   return (
@@ -107,13 +107,17 @@ export function AppButton({
       <Animated.View
         style={[
           styles.base,
-          variant === 'primary' ? elevation('md') : {},
+          variant === 'primary' ? elevation('lg') : {},
           {
             minHeight,
             paddingHorizontal: horizontalPad,
             borderRadius: radius.pill,
             backgroundColor: containerColors.bg,
             borderWidth: variant === 'ghost' ? 0 : 1,
+            borderTopColor:
+              variant === 'primary'
+                ? withAlpha('#FFFFFF', 0.35)
+                : containerColors.border,
             borderBottomWidth: variant === 'ghost' ? 0 : 3,
             borderColor: containerColors.border,
             borderBottomColor: containerColors.bottomLip,

@@ -10,6 +10,7 @@ import {
 import { useTheme } from '../../theme/ThemeContext';
 import { AppIcon, type AppIconName } from './AppIcon';
 import { BetaBadge } from './BetaBadge';
+import { PulseGlowDot } from './Motion';
 
 type CircleIconButtonProps = {
   icon: AppIconName;
@@ -40,19 +41,19 @@ export function CircleIconButton({
   const animatePress = (toValue: number) => {
     Animated.spring(pressAnim, {
       toValue,
-      friction: 7,
-      tension: 190,
+      friction: 8,
+      tension: 260,
       useNativeDriver: useNative,
     }).start();
   };
 
   const scale = pressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [1, 0.92],
+    outputRange: [1, 0.9],
   });
   const translateY = pressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 1.5],
+    outputRange: [0, 2],
   });
 
   return (
@@ -82,9 +83,9 @@ export function CircleIconButton({
       >
         <AppIcon name={icon} size={iconSize} color={colors.text} />
         {badgeDot ? (
-          <View
-            style={[styles.badgeDot, { backgroundColor: colors.primary }]}
-          />
+          <View style={styles.badgeDotWrap}>
+            <PulseGlowDot color={colors.primary} size={6} />
+          </View>
         ) : null}
       </Animated.View>
     </Pressable>
@@ -182,13 +183,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     position: 'relative',
   },
-  badgeDot: {
+  badgeDotWrap: {
     position: 'absolute',
-    top: 7,
-    right: 7,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
+    top: 4,
+    right: 4,
   },
   titleBlock: {
     flex: 1,

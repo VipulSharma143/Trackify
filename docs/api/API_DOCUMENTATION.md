@@ -14,8 +14,9 @@
 | GET | `/api/health/database` | Database connectivity: status, provider name, UTC timestamp |
 | GET | `/api/system/info` | Application name, runtime, version, environment, API version |
 | GET | `/api/system/storage` | MongoDB readiness, latency (`latencyMs`), active collections, and sync-ready collection list |
-| GET | `/api/auth/config` | Returns public Google sign-in availability (`enabled`, `clientId`) without exposing secrets |
-| POST | `/api/auth/google` | Verifies Google login (`idToken`, `accessToken`, or PKCE `authorizationCode`), upserts user (`email`, `name`, `pictureUrl`) in MongoDB `users`, and returns bearer session |
+| GET | `/api/auth/config` | Returns public Google OAuth (`enabled`, `clientId`) and Firebase Web SDK (`firebase`) client settings without exposing secrets |
+| POST | `/api/auth/google` | Verifies Google or Firebase login (`firebaseIdToken`, `idToken`, `accessToken`, or PKCE `authorizationCode`), upserts user (`email`, `name`, `pictureUrl`) in MongoDB `users`, and returns bearer session |
+| POST | `/api/auth/firebase` | Verifies a Firebase ID token (`firebaseIdToken` or `idToken`), extracts Google `email`, `name`, and `pictureUrl`, and returns bearer session |
 | GET | `/api/auth/me` | Returns the authenticated user's profile (`id`, `email`, `name`, `pictureUrl`) |
 | POST | `/api/auth/logout` | Acknowledges sign-out |
 | GET | `/api/sync/status` | Returns cloud snapshot status (`hasCloudSnapshot`, `lastSyncedAtUtc`, `recordCount`) for the authenticated user |
@@ -25,7 +26,7 @@
 `/api/health` must stay `200` when the database is down; only `/api/health/database` reports database outage (`503`).
 
 ## Status
-Implemented in `backend/` but **Not Verified**: the .NET 10 SDK was unavailable when it was written, so it has never been built or run. Swagger UI: `http://localhost:5000/swagger` (Development only).
+Compiled and verified locally on `.NET 10.0` (`dotnet build backend/backend.csproj --no-restore`) with MongoDB Atlas (`GET /api/health`, `GET /api/health/database`, `GET /api/system/info`, `GET /api/system/storage`, `GET /api/auth/config` returning `200`). Swagger UI: `http://localhost:5000/swagger` (Development only).
 
 ## Contract assumed by the mobile client (Phase 7)
 The mobile client and the backend DTOs use these JSON shapes (camelCase). They have not been tested against each other.

@@ -8,7 +8,7 @@ using Trackify.Api.Services.Interfaces;
 namespace Trackify.Api.Services.Implementations;
 
 public sealed class HealthService(
-    IMongoDatabase database,
+    IMongoDatabaseProvider databaseProvider,
     IHostEnvironment environment,
     ILogger<HealthService> logger) : IHealthService
 {
@@ -28,6 +28,7 @@ public sealed class HealthService(
         var connected = false;
         try
         {
+            var database = databaseProvider.GetDatabase();
             await database.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: cancellationToken);
             connected = true;
         }

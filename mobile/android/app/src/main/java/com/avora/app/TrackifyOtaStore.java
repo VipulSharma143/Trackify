@@ -1,4 +1,4 @@
-package com.example.myapp;
+package com.avora.app;
 
 import android.content.Context;
 import java.io.ByteArrayOutputStream;

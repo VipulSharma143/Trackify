@@ -1,4 +1,4 @@
-package com.example.myapp;
+package com.avora.app;
 
 import android.app.Activity;
 import android.app.KeyguardManager;

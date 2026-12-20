@@ -12,6 +12,8 @@ public static class ServiceCollectionExtensions
     {
         services.AddOptions<GoogleAuthSettings>()
             .Bind(configuration.GetSection(GoogleAuthSettings.SectionName));
+        services.AddOptions<FirebaseAuthSettings>()
+            .Bind(configuration.GetSection(FirebaseAuthSettings.SectionName));
         services.AddOptions<AuthSessionSettings>()
             .Bind(configuration.GetSection(AuthSessionSettings.SectionName))
             .ValidateDataAnnotations()
@@ -25,6 +27,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IHealthService, HealthService>();
         services.AddSingleton<IMongoDiagnosticsService, MongoDiagnosticsService>();
         services.AddSingleton<IGoogleTokenVerifier, GoogleTokenVerifier>();
+        services.AddSingleton<IFirebaseTokenVerifier, FirebaseTokenVerifier>();
         services.AddSingleton<ISessionTokenService, SessionTokenService>();
         services.AddSingleton<IAuthService, AuthService>();
         services.AddSingleton<ISyncService, SyncService>();

@@ -171,10 +171,8 @@ erDiagram
 
 ## Coming in Future Releases
 
-- Cloud account login & multi-device synchronization (via the ASP.NET Core + MongoDB backend in `backend/`)
-- Shared group expenses, split calculations, and settlement tracking
-- Receipt photo attachments & background native reminders
-- Multi-language support
+- **Cloud Account & Sync (Preview):** Google Sign-In (Firebase Auth & OAuth) with single-user MongoDB backup via the ASP.NET Core API in `backend/`.
+- **Coming Next:** Shared group expenses, split calculations, settlement tracking, receipt photo attachments, background native reminders, and multi-language support.
 
 See [Future Features](FUTURE_FEATURES.md) for the full roadmap breakdown.
 
@@ -186,6 +184,7 @@ See [Future Features](FUTURE_FEATURES.md) for the full roadmap breakdown.
 npm install --prefix mobile
 npm run dev --prefix mobile         # Browser preview (Vite) at http://localhost:5173
 npm start --prefix mobile           # Metro bundler for Android / iOS
+dotnet run --project backend/backend.csproj --no-launch-profile  # Backend API at http://localhost:5000
 ```
 
 More guides:

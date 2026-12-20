@@ -1,20 +1,47 @@
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import type { AccountSyncConfig, AuthSession } from '../types/auth.types';
 import {
   createRandomUrlToken,
   exchangeGoogleWithBackend,
   parseQueryParams,
-  resolveGoogleClientId,
 } from './authShared';
+import {
+  getFirebaseAuthInstance,
+  resolveAuthConfiguration,
+} from './firebaseAuth';
 
 export * from './authShared';
 
 export async function startGoogleSignIn(
   config: AccountSyncConfig,
 ): Promise<AuthSession> {
-  const clientId = await resolveGoogleClientId(config);
-
   if (typeof window === 'undefined') {
     throw new Error('Browser sign-in requires a browser window.');
+  }
+
+  const resolved = await resolveAuthConfiguration(config);
+
+  if (resolved.firebase?.enabled) {
+    const auth = getFirebaseAuthInstance(resolved.firebase);
+    const provider = new GoogleAuthProvider();
+    provider.addScope('email');
+    provider.addScope('profile');
+    provider.setCustomParameters({ prompt: 'select_account' });
+
+    const credential = await signInWithPopup(auth, provider);
+    const firebaseIdToken = await credential.user.getIdToken();
+
+    return exchangeGoogleWithBackend(
+      { firebaseIdToken },
+      config.apiBaseUrlOverride,
+    );
+  }
+
+  const clientId = resolved.googleClientId;
+  if (!clientId) {
+    throw new Error(
+      'Google sign-in is not configured yet. Add FirebaseAuth__* or GoogleAuth__ClientIds__0 to .env and restart the backend.',
+    );
   }
 
   const state = createRandomUrlToken(24);

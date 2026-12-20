@@ -3,13 +3,13 @@
 From zero to a running app. Helper scripts are described in [SCRIPTS.md](SCRIPTS.md); configuration details in the sections below.
 
 ## Prerequisites
-Node.js >= 22.11 and npm, .NET 10 SDK, MongoDB (local install or Docker; `mongosh` optional), Java 17+ (Android), Android Studio (Android), Xcode + CocoaPods (iOS, macOS only), `jq` and `curl` (for `scripts/validate-config.sh` and `scripts/api-smoke-test.sh`). Check your machine: `bash scripts/check-environment.sh`.
+Node.js >= 22.11 and npm, .NET 10 SDK, MongoDB (local install or Docker; `mongosh` optional), Java 17+ (Android), Android Studio (Android), Xcode + CocoaPods (iOS, macOS only), `jq` and `curl` (for CI scripts `scripts/validate-config.sh` and `scripts/api-smoke-test.sh`).
 
 ## Installation
 ```
 git clone https://github.com/VipulSharma143/Trackify.git
 cd Trackify
-bash scripts/build.sh        # npm install, type-check, dotnet restore + build
+npm run build:run            # npm install, type-check, dotnet build, and start backend + browser app
 ```
 
 ## Local development setup
@@ -26,9 +26,10 @@ The backend reads configuration from `appsettings*.json`, user-secrets and envir
 
 ## Running the application
 ```
-bash scripts/start-dev.sh    # API (http://localhost:5000/swagger) + browser app (http://localhost:5173)
-bash scripts/start-app.sh    # Android app (needs the Android SDK)
-npm run ios                  # iOS, macOS only (cd mobile/ios && pod install first)
+npm run start:all            # API (http://localhost:5000/swagger) + browser app (http://localhost:5173)
+npm run start:all -- --android  # API + Metro + Android app (needs the Android SDK)
+npm run start:backend        # API only (http://localhost:5000)
+npm run ios --prefix mobile  # iOS, macOS only (cd mobile/ios && pod install first)
 ```
 
 Next: [Development workflow](../../DEVELOPMENT_WORKFLOW.md) · [Troubleshooting](TROUBLESHOOTING.md)

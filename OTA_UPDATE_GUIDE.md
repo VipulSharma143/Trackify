@@ -8,7 +8,7 @@ Avora delivers compatible JavaScript & UI updates directly to installed Android 
    - `https://github.com/VipulSharma143/Trackify/releases/latest/download/ota-manifest.json` (primary GitHub Release OTA manifest uploaded automatically by `release.yml`),
    - `https://raw.githubusercontent.com/VipulSharma143/Trackify/main/ota-releases/manifest.json` (optional branch-hosted OTA manifest), and
    - `https://api.github.com/repos/VipulSharma143/Trackify/releases/latest` (GitHub Releases APK fallback so older APKs or native updates prompt a 1-tap APK download).
-2. Compatibility checks compare semantic versions (`otaVersion` vs installed effective version) and verify `nativeRuntimeVersion` (`BuildConfig.OTA_RUNTIME_VERSION`, currently `"1"`).
+2. Compatibility checks compare semantic versions (`otaVersion` vs installed effective version) and verify `nativeRuntimeVersion` (`BuildConfig.OTA_RUNTIME_VERSION`, currently `"2"`).
    - If `nativeRuntimeVersion` matches, **Download & Install Update** fetches `index.android.bundle` (following GitHub CDN redirects), verifies its SHA-256 checksum natively in `TrackifyOtaModule`, stages it safely, and reloads Avora after confirmation.
    - If `nativeRuntimeVersion` changed (or the release only contains an APK), Avora displays **Download App Update (APK)** to open the signed release APK download directly.
 3. On startup, `MainApplication.java` calls `TrackifyOtaStore.resolveActiveBundlePath(...)` and verifies both `nativeRuntimeVersion` and `apkVersionCode` (so reinstalling a newer APK automatically supersedes older OTA bundles). If an OTA bundle fails during startup, `TrackifyOtaStore` automatically rolls back to the APK's bundled JS.

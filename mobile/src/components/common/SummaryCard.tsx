@@ -3,7 +3,7 @@ import { withAlpha } from '../../theme/colors';
 import { useTheme } from '../../theme/ThemeContext';
 import { AppIcon, type AppIconName } from './AppIcon';
 import { DepthSurface } from './DepthSurface';
-import { StatusDot } from './DotMatrix';
+import { PulseGlowDot } from './Motion';
 
 type SummaryCardProps = {
   title: string;
@@ -41,11 +41,11 @@ export function SummaryCard({
     >
       <View style={[styles.topRow, { marginBottom: spacing.sm + 2 }]}>
         <View style={styles.labelRow}>
-          <StatusDot color={tint} size={6} />
+          <PulseGlowDot color={tint} size={6} active={false} />
           <Text
             style={[
               typography.label,
-              { color: colors.textMuted, marginLeft: 6, flexShrink: 1 },
+              { color: colors.textMuted, marginLeft: 5, flexShrink: 1 },
             ]}
             numberOfLines={1}
           >

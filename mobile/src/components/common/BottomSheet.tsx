@@ -1,6 +1,9 @@
-import type { PropsWithChildren } from 'react';
+import { useEffect, useRef, type PropsWithChildren } from 'react';
 import {
+  Animated,
+  Easing,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,18 +27,48 @@ export function BottomSheet({
   onClose,
   children,
 }: BottomSheetProps): React.JSX.Element {
-  const { colors, radius, spacing, typography } = useTheme();
+  const { colors, isDark, radius, spacing, typography } = useTheme();
+  const useNative = Platform.OS !== 'web';
+  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const sheetTranslateY = useRef(new Animated.Value(56)).current;
+
+  useEffect(() => {
+    if (!visible) {
+      backdropOpacity.setValue(0);
+      sheetTranslateY.setValue(56);
+      return;
+    }
+    Animated.parallel([
+      Animated.timing(backdropOpacity, {
+        toValue: 1,
+        duration: 180,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: useNative,
+      }),
+      Animated.spring(sheetTranslateY, {
+        toValue: 0,
+        friction: 11,
+        tension: 200,
+        useNativeDriver: useNative,
+      }),
+    ]).start();
+  }, [backdropOpacity, sheetTranslateY, useNative, visible]);
 
   return (
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="none"
       onRequestClose={onClose}
     >
-      <View style={[styles.overlay, { backgroundColor: colors.overlay }]}>
+      <Animated.View
+        style={[
+          styles.overlay,
+          { backgroundColor: colors.overlay, opacity: backdropOpacity },
+        ]}
+      >
         <Pressable style={styles.dismissArea} onPress={onClose} />
-        <View
+        <Animated.View
           style={[
             styles.sheet,
             {
@@ -43,9 +76,13 @@ export function BottomSheet({
               borderTopLeftRadius: radius.xl,
               borderTopRightRadius: radius.xl,
               borderColor: colors.border,
+              borderTopColor: isDark
+                ? 'rgba(255, 255, 255, 0.18)'
+                : 'rgba(255, 255, 255, 0.96)',
               paddingHorizontal: spacing.md,
               paddingTop: spacing.sm + 4,
               paddingBottom: spacing.lg,
+              transform: [{ translateY: sheetTranslateY }],
             },
           ]}
         >
@@ -78,11 +115,12 @@ export function BottomSheet({
               accessibilityRole="button"
               accessibilityLabel="Close sheet"
               onPress={onClose}
-              style={[
+              style={({ pressed }) => [
                 styles.closeBtn,
                 {
                   backgroundColor: colors.surfaceMuted,
                   borderRadius: radius.pill,
+                  opacity: pressed ? 0.72 : 1,
                 },
               ]}
             >
@@ -95,8 +133,8 @@ export function BottomSheet({
           >
             {children}
           </ScrollView>
-        </View>
-      </View>
+        </Animated.View>
+      </Animated.View>
     </Modal>
   );
 }
@@ -114,12 +152,12 @@ const styles = StyleSheet.create({
     maxWidth: 680,
     alignSelf: 'center',
     maxHeight: '85%',
-    borderTopWidth: 1,
+    borderTopWidth: 1.5,
     borderLeftWidth: 1,
     borderRightWidth: 1,
   },
   handle: {
-    width: 40,
+    width: 44,
     height: 4,
     borderRadius: 2,
     alignSelf: 'center',

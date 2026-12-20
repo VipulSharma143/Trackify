@@ -16,3 +16,18 @@ export const REQUEST_TIMEOUT_MS = 8000;
 
 /** Optional Google OAuth Client ID (public identifier; never put client secrets here). */
 export const GOOGLE_OAUTH_CLIENT_ID = '';
+
+export type FirebaseClientConfig = {
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  appId: string;
+};
+
+/** Optional public Firebase Web SDK configuration (also auto-discovered from /api/auth/config). */
+export const FIREBASE_WEB_CONFIG: FirebaseClientConfig = {
+  apiKey: '',
+  authDomain: '',
+  projectId: '',
+  appId: '',
+};

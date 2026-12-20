@@ -1,4 +1,4 @@
-package com.example.myapp;
+package com.avora.app;
 
 import android.app.Application;
 import com.facebook.react.PackageList;

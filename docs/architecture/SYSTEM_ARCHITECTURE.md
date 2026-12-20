@@ -14,7 +14,7 @@ flowchart TB
 
 ## Components
 - **Mobile & Web client (`mobile/`):** React Native + TypeScript (community CLI, no Expo). Browser preview via React Native Web + Vite.
-- **Native Android Bridge (`mobile/android/.../com/example/myapp/`):**
+- **Native Android Bridge (`mobile/android/.../com/avora/app/`):**
   - `TrackifyDatabaseModule`: atomic `.tmp` + `fsync` JSON table storage (`readTable`, `writeTable`, `removeTable`, `getStorageStats`).
   - `TrackifyOtaModule` + `TrackifyOtaStore`: GitHub OTA JS bundle downloader with CDN redirect handling, SHA-256 checksum verifier, staged bundle swap, `OTA_RUNTIME_VERSION` + `apkVersionCode` checks, and crash-safe automatic rollback wired in `MainApplication.java`.
   - `TrackifySecurityModule`: UI-thread `KeyguardManager` credential prompt + salted SHA-256 PIN hashing.

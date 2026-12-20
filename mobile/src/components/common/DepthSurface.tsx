@@ -1,4 +1,4 @@
-import { useRef, type PropsWithChildren } from 'react';
+import { useCallback, useMemo, useRef, type PropsWithChildren } from 'react';
 import {
   Animated,
   Platform,
@@ -49,47 +49,83 @@ export function DepthSurface({
   const pressAnim = useRef(new Animated.Value(0)).current;
   const useNative = Platform.OS !== 'web';
 
-  const animatePress = (toValue: number) => {
-    Animated.spring(pressAnim, {
-      toValue,
-      friction: 7,
-      tension: 190,
-      useNativeDriver: useNative,
-    }).start();
-  };
+  const animatePress = useCallback(
+    (toValue: number) => {
+      Animated.spring(pressAnim, {
+        toValue,
+        friction: 8,
+        tension: 260,
+        useNativeDriver: useNative,
+      }).start();
+    },
+    [pressAnim, useNative],
+  );
+
+  const handlePressIn = useCallback(() => animatePress(1), [animatePress]);
+  const handlePressOut = useCallback(() => animatePress(0), [animatePress]);
 
   const isHero = depthLevel === 'hero';
   const effectiveElevated = elevated || depthLevel === 'md' || isHero;
   const resolvedRadius = borderRadius ?? (isHero ? radius.xl : radius.lg);
   const resolvedPadding = padding ?? spacing.md;
-  const bottomLip = depthLevel === 'flat' ? 1 : isHero ? 2.5 : 2;
+  const bottomLip = depthLevel === 'flat' ? 1 : isHero ? 3 : 2.5;
 
-  const borderBottomColor = accentTint
-    ? withAlpha(accentTint, isDark ? 0.55 : 0.38)
-    : colors.borderStrong;
-  const borderTopColor = isDark
-    ? 'rgba(255, 255, 255, 0.14)'
-    : 'rgba(255, 255, 255, 0.92)';
+  const surfaceStyle = useMemo<ViewStyle[]>(() => {
+    const borderBottomColor = accentTint
+      ? withAlpha(accentTint, isDark ? 0.62 : 0.45)
+      : colors.borderStrong;
+    const borderTopColor = isDark
+      ? 'rgba(255, 255, 255, 0.18)'
+      : 'rgba(255, 255, 255, 0.96)';
 
-  const surfaceStyle: ViewStyle[] = [
-    styles.base,
-    effectiveElevated ? elevation(isHero ? 'lg' : 'md') : {},
-    {
-      backgroundColor: effectiveElevated
-        ? colors.surfaceElevated
-        : colors.surface,
-      borderColor: accentTint ? withAlpha(accentTint, 0.45) : colors.border,
-      borderTopColor,
-      borderBottomColor,
-      borderBottomWidth: bottomLip,
-      borderRadius: resolvedRadius,
-      padding: resolvedPadding,
-    },
-    ...(style ? (Array.isArray(style) ? style : [style]) : []),
-  ];
+    return [
+      styles.base,
+      effectiveElevated ? elevation(isHero ? 'lg' : 'md') : {},
+      {
+        backgroundColor: effectiveElevated
+          ? colors.surfaceElevated
+          : colors.surface,
+        borderColor: accentTint
+          ? withAlpha(accentTint, isDark ? 0.48 : 0.36)
+          : colors.border,
+        borderTopColor,
+        borderBottomColor,
+        borderBottomWidth: bottomLip,
+        borderRadius: resolvedRadius,
+        padding: resolvedPadding,
+      },
+      ...(style ? (Array.isArray(style) ? style : [style]) : []),
+    ];
+  }, [
+    accentTint,
+    bottomLip,
+    colors.border,
+    colors.borderStrong,
+    colors.surface,
+    colors.surfaceElevated,
+    effectiveElevated,
+    elevation,
+    isDark,
+    isHero,
+    resolvedPadding,
+    resolvedRadius,
+    style,
+  ]);
 
   const innerContent = (
     <>
+      {accentTint || isHero ? (
+        <View
+          pointerEvents="none"
+          style={[
+            styles.accentStrip,
+            {
+              backgroundColor: accentTint ?? colors.primary,
+              opacity: isDark ? 0.85 : 0.72,
+            },
+          ]}
+        />
+      ) : null}
       {showGlyph ? (
         <View style={styles.cornerGlyph}>
           <DotMatrixGlyph color={accentTint ?? colors.primary} />
@@ -118,15 +154,15 @@ export function DepthSurface({
 
   const scale = pressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [1, 0.984],
+    outputRange: [1, 0.978],
   });
   const translateY = pressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 1.5],
+    outputRange: [0, 2],
   });
   const rotateX = pressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['0deg', '2deg'],
+    outputRange: ['0deg', '2.8deg'],
   });
 
   return (
@@ -135,8 +171,8 @@ export function DepthSurface({
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       onPress={onPress}
-      onPressIn={() => animatePress(1)}
-      onPressOut={() => animatePress(0)}
+      onPressIn={handlePressIn}
+      onPressOut={handlePressOut}
       style={containerStyle}
     >
       <Animated.View
@@ -164,10 +200,19 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
+  accentStrip: {
+    position: 'absolute',
+    top: 0,
+    left: 16,
+    right: 16,
+    height: 2,
+    borderBottomLeftRadius: 2,
+    borderBottomRightRadius: 2,
+  },
   cornerGlyph: {
     position: 'absolute',
     top: 10,
     right: 12,
-    opacity: 0.7,
+    opacity: 0.78,
   },
 });

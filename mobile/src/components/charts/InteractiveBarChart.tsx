@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import Svg, { Line, Polygon, Rect } from 'react-native-svg';
 import { withAlpha } from '../../theme/colors';
 import { useTheme } from '../../theme/ThemeContext';
@@ -40,15 +47,22 @@ export function InteractiveBarChart({
   const [progressNum, setProgressNum] = useState(1);
 
   useEffect(() => {
-    animProgress.setValue(0.15);
+    animProgress.setValue(0.2);
+    let lastCommitted = 0.2;
     const id = animProgress.addListener(({ value }) => {
-      setProgressNum(value);
+      if (value >= 0.99 || Math.abs(value - lastCommitted) >= 0.05) {
+        lastCommitted = value;
+        setProgressNum(value);
+      }
     });
     Animated.timing(animProgress, {
       toValue: 1,
-      duration: 360,
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
       useNativeDriver: false,
-    }).start();
+    }).start(() => {
+      setProgressNum(1);
+    });
     return () => {
       animProgress.removeListener(id);
     };

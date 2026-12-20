@@ -9,7 +9,7 @@ using Trackify.Api.Services.Interfaces;
 namespace Trackify.Api.Services.Implementations;
 
 public sealed class MongoDiagnosticsService(
-    IMongoDatabase database,
+    IMongoDatabaseProvider databaseProvider,
     IOptions<DatabaseSettings> settings,
     ILogger<MongoDiagnosticsService> logger) : IMongoDiagnosticsService
 {
@@ -40,6 +40,7 @@ public sealed class MongoDiagnosticsService(
 
         try
         {
+            var database = databaseProvider.GetDatabase();
             await database.RunCommandAsync<BsonDocument>(
                 new BsonDocument("ping", 1),
                 cancellationToken: cancellationToken);

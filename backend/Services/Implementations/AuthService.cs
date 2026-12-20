@@ -7,13 +7,14 @@ using Trackify.Api.Services.Interfaces;
 namespace Trackify.Api.Services.Implementations;
 
 public sealed class AuthService(
-    IMongoDatabase database,
+    IMongoDatabaseProvider databaseProvider,
     IGoogleTokenVerifier googleVerifier,
+    IFirebaseTokenVerifier firebaseVerifier,
     ISessionTokenService tokenService) : IAuthService
 {
     private const string UsersCollectionName = "users";
-    private readonly IMongoCollection<UserAccountDocument> _users =
-        database.GetCollection<UserAccountDocument>(UsersCollectionName);
+    private IMongoCollection<UserAccountDocument> Users =>
+        databaseProvider.GetDatabase().GetCollection<UserAccountDocument>(UsersCollectionName);
 
     private int _indexesReady;
 
@@ -21,7 +22,9 @@ public sealed class AuthService(
         GoogleLoginRequest request,
         CancellationToken cancellationToken)
     {
-        var identity = await googleVerifier.VerifyAsync(request, cancellationToken);
+        var identity = !string.IsNullOrWhiteSpace(request.FirebaseIdToken)
+            ? await firebaseVerifier.VerifyAsync(request.FirebaseIdToken, cancellationToken)
+            : await googleVerifier.VerifyAsync(request, cancellationToken);
         if (identity is null)
         {
             return null;
@@ -30,8 +33,8 @@ public sealed class AuthService(
         await EnsureIndexesAsync(cancellationToken);
 
         var now = DateTime.UtcNow;
-        var existing = await _users
-            .Find(u => u.GoogleSubject == identity.Subject)
+        var existing = await Users
+            .Find(u => u.GoogleSubject == identity.Subject || u.Email == identity.Email)
             .FirstOrDefaultAsync(cancellationToken);
 
         UserAccountDocument account;
@@ -48,18 +51,19 @@ public sealed class AuthService(
                 UpdatedAtUtc = now,
                 LastLoginAtUtc = now,
             };
-            await _users.InsertOneAsync(account, cancellationToken: cancellationToken);
+            await Users.InsertOneAsync(account, cancellationToken: cancellationToken);
         }
         else
         {
             var update = Builders<UserAccountDocument>.Update
+                .Set(u => u.GoogleSubject, identity.Subject)
                 .Set(u => u.Email, identity.Email)
                 .Set(u => u.Name, identity.Name)
                 .Set(u => u.PictureUrl, identity.PictureUrl)
                 .Set(u => u.UpdatedAtUtc, now)
                 .Set(u => u.LastLoginAtUtc, now);
 
-            await _users.UpdateOneAsync(
+            await Users.UpdateOneAsync(
                 u => u.Id == existing.Id,
                 update,
                 cancellationToken: cancellationToken);
@@ -67,7 +71,7 @@ public sealed class AuthService(
             account = new UserAccountDocument
             {
                 Id = existing.Id,
-                GoogleSubject = existing.GoogleSubject,
+                GoogleSubject = identity.Subject,
                 Email = identity.Email,
                 Name = identity.Name,
                 PictureUrl = identity.PictureUrl,
@@ -85,7 +89,7 @@ public sealed class AuthService(
         string userId,
         CancellationToken cancellationToken)
     {
-        var user = await _users
+        var user = await Users
             .Find(u => u.Id == userId)
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -109,7 +113,7 @@ public sealed class AuthService(
                 Builders<UserAccountDocument>.IndexKeys.Ascending(u => u.Email),
                 new CreateIndexOptions { Name = "idx_users_email" });
 
-            await _users.Indexes.CreateManyAsync([subjectIndex, emailIndex], cancellationToken);
+            await Users.Indexes.CreateManyAsync([subjectIndex, emailIndex], cancellationToken);
         }
         catch
         {

@@ -6,19 +6,17 @@
 - MongoDB (database): local install or Docker; `mongosh` is optional (verification script)
 - Android Studio + JDK 17+ (Android); Xcode + CocoaPods on macOS (iOS)
 
-Run `bash scripts/check-environment.sh` to see what is installed.
-
 ## Helper scripts
-`scripts/build.sh`, `start-dev.sh`, `start-app.sh`, `clean.sh` (see README). `clean.sh` removes only generated folders, so the project can be shared as source.
+Root `package.json` provides `npm run build:run`, `npm run start:all`, and `npm run start:backend` (see [SCRIPTS.md](SCRIPTS.md)).
 
 ## Mobile
 ```
 npm install --prefix mobile
-npm run typecheck
-npm test
-npm run dev            # browser preview, http://localhost:5173
-npm run android        # needs emulator/device + Android SDK
-npm run ios            # macOS only (run `cd mobile/ios && pod install` first)
+npm run typecheck --prefix mobile
+npm test --prefix mobile
+npm run dev --prefix mobile     # browser preview, http://localhost:5173
+npm run android --prefix mobile # needs emulator/device + Android SDK
+npm run ios --prefix mobile     # macOS only (run `cd mobile/ios && pod install` first)
 ```
 
 ## Backend
@@ -29,7 +27,7 @@ dotnet restore
 dotnet user-secrets set "Database:ConnectionString" "<your connection string>"
 dotnet watch run       # http://localhost:5000/swagger
 ```
-Or from the repo root: `npm run dev:api`, `npm run build:api`.
+Or from the repo root: `npm run start:backend`.
 
 ## Database
 Start MongoDB locally (installed `mongod`, or `docker run -d --name trackify-mongo -p 27017:27017 mongo:8`). The database is created on first write; there is no create step. Verify with `mongosh "mongodb://localhost:27017/trackify_dev" --file docs/database/mongo/001_verify_database.js`.

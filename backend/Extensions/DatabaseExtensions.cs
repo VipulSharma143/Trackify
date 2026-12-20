@@ -1,6 +1,6 @@
-using Microsoft.Extensions.Options;
-using MongoDB.Driver;
 using Trackify.Api.Configuration;
+using Trackify.Api.Services.Implementations;
+using Trackify.Api.Services.Interfaces;
 
 namespace Trackify.Api.Extensions;
 
@@ -13,20 +13,9 @@ public static class DatabaseExtensions
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        // MongoClient is thread-safe and manages its own connection pool: one instance for the whole app.
-        // It connects lazily, so the API still starts (and /api/health stays 200) while MongoDB is down.
-        services.AddSingleton<IMongoClient>(sp =>
-        {
-            var settings = sp.GetRequiredService<IOptions<DatabaseSettings>>().Value;
-            var clientSettings = MongoClientSettings.FromConnectionString(settings.ConnectionString);
-            clientSettings.ServerSelectionTimeout = TimeSpan.FromSeconds(settings.ServerSelectionTimeoutSeconds);
-            return new MongoClient(clientSettings);
-        });
-
-        services.AddSingleton(sp =>
-            sp.GetRequiredService<IMongoClient>()
-              .GetDatabase(sp.GetRequiredService<IOptions<DatabaseSettings>>().Value.Name));
-
+        // Defer MongoClientSettings.FromConnectionString until a database call runs so
+        // /api/health and /api/auth/config stay responsive even when SRV DNS is unreachable.
+        services.AddSingleton<IMongoDatabaseProvider, MongoDatabaseProvider>();
         return services;
     }
 }

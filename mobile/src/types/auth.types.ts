@@ -19,6 +19,20 @@ export type AccountSyncConfig = {
   googleClientId: string;
 };
 
+export type FirebasePublicConfig = {
+  enabled: boolean;
+  apiKey: string;
+  authDomain: string;
+  projectId: string;
+  appId: string;
+};
+
+export type AuthConfigResponse = {
+  enabled?: boolean;
+  clientId?: string;
+  firebase?: Partial<FirebasePublicConfig> | null;
+};
+
 export type CloudSyncStatus = {
   userId: string;
   email: string;

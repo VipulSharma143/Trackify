@@ -7,6 +7,10 @@ import type {
   GoogleUserProfile,
 } from '../types/auth.types';
 import { getJson, postJson } from './api';
+import {
+  resolveAuthConfiguration,
+  signOutFirebaseIfInitialized,
+} from './firebaseAuth';
 
 const AUTH_SESSION_KEY = 'trackify.auth.session.v1';
 const ACCOUNT_CONFIG_KEY = 'trackify.auth.config.v1';
@@ -74,25 +78,13 @@ export async function saveAccountConfig(
 export async function resolveGoogleClientId(
   config: AccountSyncConfig,
 ): Promise<string> {
-  const localId = config.googleClientId.trim();
-  if (localId) {
-    return localId;
-  }
-
-  try {
-    const { httpStatus, body } = await getJson<{
-      enabled?: boolean;
-      clientId?: string;
-    }>('/api/auth/config', { baseUrl: config.apiBaseUrlOverride });
-    if (httpStatus === 200 && body?.enabled && body.clientId?.trim()) {
-      return body.clientId.trim();
-    }
-  } catch {
-    // Backend may be offline or unconfigured; fall through to friendly message.
+  const resolved = await resolveAuthConfiguration(config);
+  if (resolved.googleClientId) {
+    return resolved.googleClientId;
   }
 
   throw new Error(
-    'Google sign-in is not configured yet. Add GoogleAuth__ClientIds__0 to .env and restart the backend.',
+    'Google sign-in is not configured yet. Add FirebaseAuth__* or GoogleAuth__ClientIds__0 to .env and restart the backend.',
   );
 }
 
@@ -104,6 +96,7 @@ export async function exchangeGoogleWithBackend(
     redirectUri?: string;
     codeVerifier?: string;
     clientId?: string;
+    firebaseIdToken?: string;
   },
   baseUrl?: string,
 ): Promise<AuthSession> {
@@ -138,6 +131,7 @@ export async function signOutSession(
   session: AuthSession | null,
   baseUrl?: string,
 ): Promise<void> {
+  await signOutFirebaseIfInitialized();
   if (session?.accessToken) {
     try {
       await postJson(

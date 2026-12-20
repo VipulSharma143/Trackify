@@ -6,9 +6,22 @@ Release entries are generated from Conventional Commits by the release workflow 
 
 ## [Unreleased]
 
-<!-- Add upcoming changes here before the next release. -->
-
 <!-- release-entries -->
+
+## [1.3.3] - 2026-12-20
+
+### Bug Fixes
+- **Fixed Backend `.env` Preloading & Startup Resilience**: Preloaded `.env` before `WebApplication.CreateBuilder(args)` in `backend/Program.cs` (`EnvironmentExtensions.PreloadLocalEnvFile`) so `ASPNETCORE_ENVIRONMENT=Development` and `ASPNETCORE_URLS` take effect during host creation (fixing 500 `SessionTokenService` errors on `/api/auth/config` and `/api/auth/*`), and deferred MongoDB connection string parsing (`IMongoDatabaseProvider` / `MongoDatabaseProvider`) so `/api/health`, `/api/system/info`, and `/api/auth/config` remain responsive even when MongoDB DNS is unreachable.
+
+### New Features
+- **Firebase Google Sign-In & Profile Extraction**: Added `firebase` Web SDK (`firebase/app`, `firebase/auth`) sign-in (`GoogleAuthProvider` + `signInWithPopup` in `auth.service.web.ts` and `firebaseAuth.ts`) plus backend `FirebaseAuthSettings` and RS256 `FirebaseTokenVerifier` (`POST /api/auth/firebase` and `POST /api/auth/google` accepting `firebaseIdToken`, plus `firebase` public config in `GET /api/auth/config`) to extract verified Google `email`, `name`, `pictureUrl`, and subject into MongoDB `users`.
+
+### Improvements
+- **Updated App Package Identifier to `com.avora.app`**: Replaced the placeholder `com.example.myapp` identifier across Android (`namespace`, `applicationId`, `settings.gradle`, `AndroidManifest.xml` OAuth redirect scheme, and `com.avora.app` Java package), `auth.service.ts` (`com.avora.app:/oauth2redirect`), iOS (`PRODUCT_BUNDLE_IDENTIFIER`), and documentation, bumping `OTA_RUNTIME_VERSION` to `"2"`.
+- **Streamlined Root & Development Scripts**: Simplified root `package.json` scripts to `build:run`, `start:all`, and `start:backend` backed by Bash scripts (`build-and-run.sh`, `start-all.sh`, `start-backend.sh`), and removed redundant local helper/APK scripts while keeping all CI/CD scripts.
+- **Zero-Delay Kinetic Startup & Whole-UI Motion Upgrade**: Removed the splash fade-in delay and launch color flash (`values/colors.xml`, `values-night/colors.xml`, `web/index.html`) with a compact `52px` orbital-arc `SplashScreen` (`splash_icon_inset.xml` on Android 12+), added shared GPU-driven `MotionEntrance` and `PulseGlowDot` primitives (`Motion.tsx`), upgraded `DepthSurface` (memoized styles/callbacks), `AppButton`, `CircleIconButton`, `SummaryCard`, `SectionHeader`, `BottomNavigation`, `BottomSheet`, `QuickAddSheet`, `ScreenContainer`, `MainTabsScreen`, `DotMatrix`, and `TransactionItem`, throttled `InteractiveBarChart` frame updates, and removed unused files (`HomeScreen.tsx`, `LoadingState.tsx`, `SkeletonLoader.tsx`, `ExpenseCard.tsx`, `IncomeCard.tsx`, `favicon.svg`).
+
+
 
 ## [1.3.2] - 2026-12-14
 

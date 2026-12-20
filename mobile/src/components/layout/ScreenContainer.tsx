@@ -10,6 +10,7 @@ import {
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/ThemeContext';
 import { maxContentWidth } from '../../theme/spacing';
+import { MotionEntrance } from '../common/Motion';
 
 type ScreenContainerProps = PropsWithChildren<{
   scrollable?: boolean;
@@ -28,9 +29,17 @@ export function ScreenContainer({
   const { colors, spacing } = useTheme();
 
   const inner = (
-    <View style={[styles.content, { maxWidth: maxContentWidth }, contentStyle]}>
+    <MotionEntrance
+      distance={8}
+      duration={190}
+      style={[
+        styles.content,
+        { maxWidth: maxContentWidth },
+        ...(contentStyle ? [contentStyle] : []),
+      ]}
+    >
       {children}
-    </View>
+    </MotionEntrance>
   );
 
   return (
@@ -46,6 +55,8 @@ export function ScreenContainer({
           <ScrollView
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
+            scrollEventThrottle={16}
+            removeClippedSubviews={Platform.OS === 'android'}
             contentContainerStyle={[
               styles.scroll,
               {

@@ -1,6 +1,13 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useEffect, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  BackHandler,
+  Easing,
+  Platform,
+  StyleSheet,
+  View,
+} from 'react-native';
 import {
   QuickAddSheet,
   type QuickAddTarget,
@@ -22,6 +29,27 @@ export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
   const { colors } = useTheme();
   const [activeTab, setActiveTab] = useState<MainTabId>('Dashboard');
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const useNative = Platform.OS !== 'web';
+  const tabAnim = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    tabAnim.setValue(0);
+    Animated.timing(tabAnim, {
+      toValue: 1,
+      duration: 180,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: useNative,
+    }).start();
+  }, [activeTab, tabAnim, useNative]);
+
+  const tabOpacity = tabAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.65, 1],
+  });
+  const tabTranslateY = tabAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [8, 0],
+  });
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -34,31 +62,48 @@ export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
     return () => sub.remove();
   }, [activeTab]);
 
-  const openAddTransaction = (initialType?: 'expense' | 'income'): void => {
-    navigation.navigate('TransactionForm', { initialType });
-  };
+  const openAddTransaction = useCallback(
+    (initialType?: 'expense' | 'income'): void => {
+      navigation.navigate('TransactionForm', { initialType });
+    },
+    [navigation],
+  );
 
-  const openTransactionDetail = (transactionId: string): void => {
-    navigation.navigate('TransactionDetail', { transactionId });
-  };
+  const openTransactionDetail = useCallback(
+    (transactionId: string): void => {
+      navigation.navigate('TransactionDetail', { transactionId });
+    },
+    [navigation],
+  );
 
-  const openSettings = (): void => {
+  const openSettings = useCallback((): void => {
     navigation.navigate('Settings');
-  };
+  }, [navigation]);
 
-  const handleQuickAddSelect = (target: QuickAddTarget) => {
-    if (target === 'expense') openAddTransaction('expense');
-    else if (target === 'income') openAddTransaction('income');
-    else if (target === 'task') navigation.navigate('Tasks');
-    else if (target === 'habit') navigation.navigate('Habits');
-    else if (target === 'event') navigation.navigate('Calendar');
-    else if (target === 'note') navigation.navigate('Notes');
-    else navigation.navigate('Goals');
-  };
+  const handleQuickAddSelect = useCallback(
+    (target: QuickAddTarget) => {
+      if (target === 'expense') openAddTransaction('expense');
+      else if (target === 'income') openAddTransaction('income');
+      else if (target === 'task') navigation.navigate('Tasks');
+      else if (target === 'habit') navigation.navigate('Habits');
+      else if (target === 'event') navigation.navigate('Calendar');
+      else if (target === 'note') navigation.navigate('Notes');
+      else navigation.navigate('Goals');
+    },
+    [navigation, openAddTransaction],
+  );
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={styles.body}>
+      <Animated.View
+        style={[
+          styles.body,
+          {
+            opacity: tabOpacity,
+            transform: [{ translateY: tabTranslateY }],
+          },
+        ]}
+      >
         {activeTab === 'Dashboard' ? (
           <DashboardScreen
             onOpenAddTransaction={openAddTransaction}
@@ -101,7 +146,7 @@ export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
             onOpenSettings={openSettings}
           />
         ) : null}
-      </View>
+      </Animated.View>
 
       <BottomNavigation
         activeTab={activeTab}

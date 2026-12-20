@@ -9,7 +9,7 @@
   - `npm run build:web --prefix mobile` (`vite build`) bundles cleanly with Avora assets (`logo.png`, `favicon.png`).
   - Android production Metro bundle (`npx react-native bundle --platform android`) builds `index.android.bundle` cleanly.
 - **Dependencies Added (`mobile/package.json`):** `@react-native-async-storage/async-storage` (preferences & persistence fallback) and `react-native-svg` (vector UI icons, charts, and illustrations).
-- **Automation & Release Scripts:** `sync-version.mjs`, `release.sh`, `prune-changelog.mjs`, `publish-ota.mjs`, `build-android-release.sh`, `validate-config.sh`, `api-smoke-test.sh`.
+- **Automation & Release Scripts:** `build-and-run.sh`, `start-all.sh`, `start-backend.sh`, `sync-version.mjs`, `release.sh`, `publish-ota.mjs`, `build-android-release.sh`, `validate-config.sh`, `api-smoke-test.sh`.
 
 ## Written but Not Verified in This Sandbox
 - **Android Native Compilation & Device Runtime:** `TrackifyDatabaseModule.java`, `TrackifyOtaModule.java`, `TrackifyOtaStore.java`, `TrackifySecurityModule.java`, `TrackifyPackage.java`, `MainApplication.java`, `AndroidManifest.xml`, and Avora launcher icons (`mipmap-*`) are **Not Verified** via Gradle in this sandbox (`JAVA_HOME`/Android SDK unavailable locally). They build in GitHub Actions (`scripts/build-android-release.sh`) or locally with JDK 17+ and Android SDK.

@@ -18,7 +18,7 @@ export const GITHUB_REPO_MANIFEST_URL =
 export const GITHUB_RELEASES_LATEST_API =
   'https://api.github.com/repos/VipulSharma143/Trackify/releases/latest';
 
-export const DEFAULT_NATIVE_RUNTIME_VERSION = '1';
+export const DEFAULT_NATIVE_RUNTIME_VERSION = '2';
 
 export function compareSemverStrings(a: string, b: string): number {
   const parse = (raw: string): [number, number, number] => {
