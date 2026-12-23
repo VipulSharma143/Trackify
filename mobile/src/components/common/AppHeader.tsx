@@ -34,26 +34,30 @@ export function CircleIconButton({
   badgeDot = false,
   rightGap = 0,
 }: CircleIconButtonProps): React.JSX.Element {
-  const { colors, radius, elevation } = useTheme();
+  const { colors, radius, elevation, motion } = useTheme();
   const pressAnim = useRef(new Animated.Value(0)).current;
   const useNative = Platform.OS !== 'web';
 
   const animatePress = (toValue: number) => {
+    if (!motion.enabled) {
+      pressAnim.setValue(toValue);
+      return;
+    }
     Animated.spring(pressAnim, {
       toValue,
-      friction: 8,
-      tension: 260,
+      friction: motion.springFriction,
+      tension: motion.springTension + 50,
       useNativeDriver: useNative,
     }).start();
   };
 
   const scale = pressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [1, 0.9],
+    outputRange: [1, 0.91],
   });
   const translateY = pressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 2],
+    outputRange: [0, 1.5],
   });
 
   return (
@@ -75,13 +79,13 @@ export function CircleIconButton({
             backgroundColor: colors.surfaceElevated,
             borderColor: colors.border,
             borderBottomColor: colors.borderStrong,
-            borderBottomWidth: 2.5,
+            borderBottomWidth: 2,
             borderRadius: radius.pill,
             transform: [{ scale }, { translateY }],
           },
         ]}
       >
-        <AppIcon name={icon} size={iconSize} color={colors.text} />
+        <AppIcon name={icon} size={iconSize} color={colors.iconColor} />
         {badgeDot ? (
           <View style={styles.badgeDotWrap}>
             <PulseGlowDot color={colors.primary} size={6} />
@@ -109,10 +113,25 @@ export function AppHeader({
   showBetaBadge = false,
   rightSlot,
 }: AppHeaderProps): React.JSX.Element {
-  const { colors, spacing, typography } = useTheme();
+  const { colors, radius, spacing, typography } = useTheme();
+  const hasCustomHeaderBg = colors.headerBackground !== colors.background;
 
   return (
-    <View style={[styles.container, { marginBottom: spacing.md }]}>
+    <View
+      style={[
+        styles.container,
+        hasCustomHeaderBg
+          ? {
+              backgroundColor: colors.headerBackground,
+              borderRadius: radius.lg,
+              borderWidth: 1,
+              borderColor: colors.border,
+              padding: spacing.sm + 4,
+            }
+          : null,
+        { marginBottom: spacing.md },
+      ]}
+    >
       <View style={styles.topRow}>
         <View style={styles.leftRow}>
           {showBack && onBack ? (
@@ -127,7 +146,7 @@ export function AppHeader({
             <View style={styles.titleRow}>
               <Text
                 accessibilityRole="header"
-                style={[typography.title, { color: colors.text }]}
+                style={[typography.title, { color: colors.headerText }]}
                 numberOfLines={1}
               >
                 {title}

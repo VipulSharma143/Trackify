@@ -15,10 +15,40 @@ export type ChangelogEntry = {
   categories: ChangelogCategories;
 };
 
-export const SYNCED_VERSION = '1.3.3';
-export const SYNCED_BUILD_NUMBER = 10303;
+export const SYNCED_VERSION = '1.4.0';
+export const SYNCED_BUILD_NUMBER = 10400;
 
 export const CHANGELOG_ENTRIES: ReadonlyArray<ChangelogEntry> = [
+  {
+    version: '1.4.0',
+    date: '2026-12-23',
+    releaseType: 'beta',
+    highlights: [
+      '**Refreshed Pure White Design**: Enjoy a cleaner, brighter look with a pure white starting theme, refined cards, clearer spacing, smoother animations, and polished dialogs and alerts across every screen.',
+      '**Customization Studio**: Personalize virtually every part of Avora from Settings with full live previews—pick any color with the visual color picker or custom HEX/RGB/HSL values, style buttons, cards, navigation bars, typography, corner roundness, and spacing, and save or duplicate your favorite themes.',
+      '**Custom Solid & Gradient Backgrounds**: Set solid colors or multi-color gradients globally across the app or give individual screens their own look.',
+      '**Automatic System Theme & Custom Variants**: Switch effortlessly between Follow System, Light, Dark, and Custom themes, with separate Light and Dark custom styles that adapt automatically with your device.',
+      "**Interactive Home Widgets**: Add, remove, resize, and drag-and-drop widgets on your Home dashboard—including a live Net Worth & Cashflow Snapshot—and customize each widget's colors, layout style, and visible details.",
+      '**Custom Accent Colors Everywhere**: Your chosen accent color now applies consistently across buttons, highlights, status badges, confirmation popups, and notification banners.',
+      '**Smoother Everyday Experience**: Preview theme changes live before applying them, enjoy more responsive charts and sheets, and jump straight to personalization from your dashboard or Settings.',
+    ],
+    categories: {
+      newFeatures: [
+        '**Refreshed Pure White Design**: Enjoy a cleaner, brighter look with a pure white starting theme, refined cards, clearer spacing, smoother animations, and polished dialogs and alerts across every screen.',
+        '**Customization Studio**: Personalize virtually every part of Avora from Settings with full live previews—pick any color with the visual color picker or custom HEX/RGB/HSL values, style buttons, cards, navigation bars, typography, corner roundness, and spacing, and save or duplicate your favorite themes.',
+        '**Custom Solid & Gradient Backgrounds**: Set solid colors or multi-color gradients globally across the app or give individual screens their own look.',
+        '**Automatic System Theme & Custom Variants**: Switch effortlessly between Follow System, Light, Dark, and Custom themes, with separate Light and Dark custom styles that adapt automatically with your device.',
+        "**Interactive Home Widgets**: Add, remove, resize, and drag-and-drop widgets on your Home dashboard—including a live Net Worth & Cashflow Snapshot—and customize each widget's colors, layout style, and visible details.",
+      ],
+      improvements: [
+        '**Custom Accent Colors Everywhere**: Your chosen accent color now applies consistently across buttons, highlights, status badges, confirmation popups, and notification banners.',
+        '**Smoother Everyday Experience**: Preview theme changes live before applying them, enjoy more responsive charts and sheets, and jump straight to personalization from your dashboard or Settings.',
+      ],
+      bugFixes: [],
+      security: [],
+      performance: [],
+    },
+  },
   {
     version: '1.3.3',
     date: '2026-12-20',

@@ -8,6 +8,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { BackgroundSurface } from '../components/common/BackgroundSurface';
 import {
   QuickAddSheet,
   type QuickAddTarget,
@@ -26,7 +27,7 @@ import { TransactionsScreen } from './TransactionsScreen';
 type Props = NativeStackScreenProps<RootStackParamList, 'MainTabs'>;
 
 export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
-  const { colors } = useTheme();
+  const { getScreenBackground } = useTheme();
   const [activeTab, setActiveTab] = useState<MainTabId>('Dashboard');
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const useNative = Platform.OS !== 'web';
@@ -93,8 +94,21 @@ export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
     [navigation, openAddTransaction],
   );
 
+  const activeScreenId =
+    activeTab === 'Dashboard'
+      ? 'dashboard'
+      : activeTab === 'Transactions'
+      ? 'transactions'
+      : activeTab === 'Analytics'
+      ? 'analytics'
+      : 'budgets';
+  const activeBgSpec = getScreenBackground(activeScreenId);
+
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View
+      style={[styles.container, { backgroundColor: activeBgSpec.solidColor }]}
+    >
+      <BackgroundSurface spec={activeBgSpec} />
       <Animated.View
         style={[
           styles.body,
@@ -119,6 +133,7 @@ export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
             onOpenGlobalSearch={() => navigation.navigate('GlobalSearch')}
             onOpenUpdates={() => navigation.navigate('Updates')}
             onOpenAccount={() => navigation.navigate('Account')}
+            onOpenStudio={() => navigation.navigate('CustomizationStudio')}
           />
         ) : null}
 

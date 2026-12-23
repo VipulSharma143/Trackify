@@ -27,7 +27,7 @@ export function BottomSheet({
   onClose,
   children,
 }: BottomSheetProps): React.JSX.Element {
-  const { colors, isDark, radius, spacing, typography } = useTheme();
+  const { colors, isDark, radius, spacing, typography, motion } = useTheme();
   const useNative = Platform.OS !== 'web';
   const backdropOpacity = useRef(new Animated.Value(0)).current;
   const sheetTranslateY = useRef(new Animated.Value(56)).current;
@@ -38,21 +38,35 @@ export function BottomSheet({
       sheetTranslateY.setValue(56);
       return;
     }
+    if (!motion.enabled) {
+      backdropOpacity.setValue(1);
+      sheetTranslateY.setValue(0);
+      return;
+    }
     Animated.parallel([
       Animated.timing(backdropOpacity, {
         toValue: 1,
-        duration: 180,
+        duration: motion.transitionMs,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: useNative,
       }),
       Animated.spring(sheetTranslateY, {
         toValue: 0,
-        friction: 11,
-        tension: 200,
+        friction: motion.springFriction + 1,
+        tension: motion.springTension,
         useNativeDriver: useNative,
       }),
     ]).start();
-  }, [backdropOpacity, sheetTranslateY, useNative, visible]);
+  }, [
+    backdropOpacity,
+    motion.enabled,
+    motion.springFriction,
+    motion.springTension,
+    motion.transitionMs,
+    sheetTranslateY,
+    useNative,
+    visible,
+  ]);
 
   return (
     <Modal

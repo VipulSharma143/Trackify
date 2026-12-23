@@ -8,6 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { withAlpha } from '../../theme/colors';
+import { useTheme } from '../../theme/ThemeContext';
 
 type MotionEntranceProps = PropsWithChildren<{
   index?: number;
@@ -18,32 +19,44 @@ type MotionEntranceProps = PropsWithChildren<{
 
 /**
  * Lightweight GPU-accelerated entrance animation for screens, sections, and cards.
- * Stagger is capped so long lists remain instantaneous.
+ * Respects `motion.enabled` (`reduced` animation style) automatically.
  */
 export function MotionEntrance({
   index = 0,
-  distance = 10,
-  duration = 200,
+  distance,
+  duration,
   style,
   children,
 }: MotionEntranceProps): React.JSX.Element {
+  const { motion } = useTheme();
   const useNative = Platform.OS !== 'web';
-  const progress = useRef(new Animated.Value(0)).current;
+  const effectiveDuration = duration ?? motion.transitionMs;
+  const effectiveDistance = distance ?? motion.entranceDistance;
+  const skipMotion = !motion.enabled || effectiveDuration <= 0;
+  const progress = useRef(new Animated.Value(skipMotion ? 1 : 0)).current;
 
   useEffect(() => {
-    const delay = Math.min(index, 6) * 32;
+    if (skipMotion) {
+      progress.setValue(1);
+      return;
+    }
+    const delay = Math.min(index, 6) * 28;
     const anim = Animated.sequence([
       ...(delay > 0 ? [Animated.delay(delay)] : []),
       Animated.timing(progress, {
         toValue: 1,
-        duration,
+        duration: effectiveDuration,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: useNative,
       }),
     ]);
     anim.start();
     return () => anim.stop();
-  }, [duration, index, progress, useNative]);
+  }, [effectiveDuration, index, progress, skipMotion, useNative]);
+
+  if (skipMotion) {
+    return <View style={style}>{children}</View>;
+  }
 
   const opacity = progress.interpolate({
     inputRange: [0, 1],
@@ -51,7 +64,7 @@ export function MotionEntrance({
   });
   const translateY = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: [distance, 0],
+    outputRange: [effectiveDistance, 0],
   });
   const scale = progress.interpolate({
     inputRange: [0, 1],
@@ -87,11 +100,13 @@ export function PulseGlowDot({
   size = 7,
   active = true,
 }: PulseGlowDotProps): React.JSX.Element {
+  const { motion } = useTheme();
   const useNative = Platform.OS !== 'web';
   const pulse = useRef(new Animated.Value(0)).current;
+  const shouldPulse = active && motion.enabled;
 
   useEffect(() => {
-    if (!active) {
+    if (!shouldPulse) {
       pulse.setValue(0);
       return;
     }
@@ -113,7 +128,7 @@ export function PulseGlowDot({
     );
     loop.start();
     return () => loop.stop();
-  }, [active, pulse, useNative]);
+  }, [pulse, shouldPulse, useNative]);
 
   const haloScale = pulse.interpolate({
     inputRange: [0, 1],
@@ -126,7 +141,7 @@ export function PulseGlowDot({
 
   return (
     <View style={[styles.dotWrap, { width: size * 2, height: size * 2 }]}>
-      {active ? (
+      {shouldPulse ? (
         <Animated.View
           style={{
             position: 'absolute',

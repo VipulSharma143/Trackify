@@ -9,6 +9,8 @@ import {
 } from 'react-native';
 import { withAlpha } from '../../theme/colors';
 import { useTheme } from '../../theme/ThemeContext';
+import type { BackgroundSpec } from '../../theme/themeTypes';
+import { BackgroundSurface } from './BackgroundSurface';
 import { DotMatrixGlyph } from './DotMatrix';
 
 export type DepthLevel = 'flat' | 'sm' | 'md' | 'hero';
@@ -19,6 +21,8 @@ export type DepthSurfaceProps = PropsWithChildren<{
   depthLevel?: DepthLevel;
   elevated?: boolean;
   accentTint?: string;
+  backgroundColorOverride?: string;
+  backgroundSpecOverride?: BackgroundSpec;
   showGlyph?: boolean;
   borderRadius?: number;
   padding?: number;
@@ -28,8 +32,8 @@ export type DepthSurfaceProps = PropsWithChildren<{
 }>;
 
 /**
- * Shared Nothing-inspired 3D depth surface with glass top highlight,
- * tactile bottom lip, optional micro dot-matrix glyph, and native spring motion.
+ * Shared 3D depth surface powered by centralized theme tokens,
+ * optional solid/gradient overrides, glass specular bevel, and spring physics.
  */
 export function DepthSurface({
   onPress,
@@ -37,6 +41,8 @@ export function DepthSurface({
   depthLevel = 'sm',
   elevated = false,
   accentTint,
+  backgroundColorOverride,
+  backgroundSpecOverride,
   showGlyph = false,
   borderRadius,
   padding,
@@ -45,20 +51,30 @@ export function DepthSurface({
   disabled = false,
   children,
 }: DepthSurfaceProps): React.JSX.Element {
-  const { colors, isDark, radius, spacing, elevation } = useTheme();
+  const { colors, isDark, radius, spacing, elevation, motion } = useTheme();
   const pressAnim = useRef(new Animated.Value(0)).current;
   const useNative = Platform.OS !== 'web';
 
   const animatePress = useCallback(
     (toValue: number) => {
+      if (!motion.enabled) {
+        pressAnim.setValue(toValue);
+        return;
+      }
       Animated.spring(pressAnim, {
         toValue,
-        friction: 8,
-        tension: 260,
+        friction: motion.springFriction,
+        tension: motion.springTension + 50,
         useNativeDriver: useNative,
       }).start();
     },
-    [pressAnim, useNative],
+    [
+      motion.enabled,
+      motion.springFriction,
+      motion.springTension,
+      pressAnim,
+      useNative,
+    ],
   );
 
   const handlePressIn = useCallback(() => animatePress(1), [animatePress]);
@@ -68,23 +84,23 @@ export function DepthSurface({
   const effectiveElevated = elevated || depthLevel === 'md' || isHero;
   const resolvedRadius = borderRadius ?? (isHero ? radius.xl : radius.lg);
   const resolvedPadding = padding ?? spacing.md;
-  const bottomLip = depthLevel === 'flat' ? 1 : isHero ? 3 : 2.5;
+  const bottomLip = depthLevel === 'flat' ? 1 : isHero ? 3 : 2;
 
   const surfaceStyle = useMemo<ViewStyle[]>(() => {
     const borderBottomColor = accentTint
       ? withAlpha(accentTint, isDark ? 0.62 : 0.45)
       : colors.borderStrong;
     const borderTopColor = isDark
-      ? 'rgba(255, 255, 255, 0.18)'
+      ? 'rgba(255, 255, 255, 0.16)'
       : 'rgba(255, 255, 255, 0.96)';
 
     return [
       styles.base,
-      effectiveElevated ? elevation(isHero ? 'lg' : 'md') : {},
+      effectiveElevated ? elevation(isHero ? 'lg' : 'md') : elevation('sm'),
       {
-        backgroundColor: effectiveElevated
-          ? colors.surfaceElevated
-          : colors.surface,
+        backgroundColor:
+          backgroundColorOverride ??
+          (effectiveElevated ? colors.surfaceElevated : colors.surface),
         borderColor: accentTint
           ? withAlpha(accentTint, isDark ? 0.48 : 0.36)
           : colors.border,
@@ -98,6 +114,7 @@ export function DepthSurface({
     ];
   }, [
     accentTint,
+    backgroundColorOverride,
     bottomLip,
     colors.border,
     colors.borderStrong,
@@ -114,6 +131,12 @@ export function DepthSurface({
 
   const innerContent = (
     <>
+      {backgroundSpecOverride ? (
+        <BackgroundSurface
+          spec={backgroundSpecOverride}
+          borderRadius={resolvedRadius}
+        />
+      ) : null}
       {accentTint || isHero ? (
         <View
           pointerEvents="none"
@@ -154,15 +177,15 @@ export function DepthSurface({
 
   const scale = pressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [1, 0.978],
+    outputRange: [1, 0.98],
   });
   const translateY = pressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [0, 2],
+    outputRange: [0, 1.5],
   });
   const rotateX = pressAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: ['0deg', '2.8deg'],
+    outputRange: ['0deg', '2deg'],
   });
 
   return (

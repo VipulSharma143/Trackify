@@ -14,6 +14,7 @@ import { AccountScreen } from '../screens/AccountScreen';
 import { BackupScreen } from '../screens/BackupScreen';
 import { CalendarScreen } from '../screens/CalendarScreen';
 import { CategoryManagerScreen } from '../screens/CategoryManagerScreen';
+import { CustomizationStudioScreen } from '../screens/CustomizationStudioScreen';
 import { DiagnosticsScreen } from '../screens/DiagnosticsScreen';
 import { GlobalSearchScreen } from '../screens/GlobalSearchScreen';
 import { GoalsScreen } from '../screens/GoalsScreen';
@@ -91,6 +92,10 @@ export function AppNavigator(): React.JSX.Element {
           options={{ animation: 'fade', animationDuration: 180 }}
         />
         <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen
+          name="CustomizationStudio"
+          component={CustomizationStudioScreen}
+        />
         <Stack.Screen
           name="TransactionForm"
           component={TransactionFormScreen}

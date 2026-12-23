@@ -211,7 +211,7 @@ export function AnalyticsScreen({
 
   if (transactions.length === 0) {
     return (
-      <ScreenContainer>
+      <ScreenContainer screenId="analytics">
         <AppHeader
           title="Analytics"
           subtitle="INTERACTIVE TELEMETRY"
@@ -240,7 +240,7 @@ export function AnalyticsScreen({
   const showSavings = section === 'all' || section === 'savings';
 
   return (
-    <ScreenContainer bottomPadding={24}>
+    <ScreenContainer screenId="analytics" bottomPadding={24}>
       <AppHeader
         title="Analytics"
         subtitle="TAP ANY ELEMENT TO INSPECT"

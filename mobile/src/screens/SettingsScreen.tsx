@@ -10,6 +10,7 @@ import { BottomSheet } from '../components/common/BottomSheet';
 import { ConfirmationDialog } from '../components/common/ConfirmationDialog';
 import { InputField } from '../components/common/InputField';
 import { SearchBar } from '../components/common/SearchBar';
+import { ColorPickerControl } from '../components/customization/ColorPickerControl';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
@@ -39,11 +40,12 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 const THEME_MODES: ReadonlyArray<{
   id: ThemeMode;
   label: string;
-  icon: 'settings' | 'sun' | 'moon';
+  icon: 'settings' | 'sun' | 'moon' | 'palette';
 }> = [
   { id: 'system', label: 'SYSTEM', icon: 'settings' },
   { id: 'light', label: 'LIGHT', icon: 'sun' },
   { id: 'dark', label: 'DARK', icon: 'moon' },
+  { id: 'custom', label: 'CUSTOM', icon: 'palette' },
 ];
 
 const PAYMENT_KINDS: ReadonlyArray<{
@@ -62,13 +64,16 @@ const PAYMENT_KINDS: ReadonlyArray<{
 export function SettingsScreen({ navigation }: Props): React.JSX.Element {
   const {
     mode,
+    customVariant,
     accentId,
     customAccentHex,
+    activeProfile,
     colors,
     radius,
     spacing,
     typography,
     setMode,
+    setCustomVariant,
     setAccentId,
     setCustomAccentHex,
   } = useTheme();
@@ -90,6 +95,7 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
   // Custom hex accent state (applied immediately when valid)
   const [hexInput, setHexInput] = useState(customAccentHex);
   const [hexError, setHexError] = useState<string | null>(null);
+  const [showAccentPicker, setShowAccentPicker] = useState(false);
 
   // Currency & Regional draft & confirmation state
   const [draftCurrency, setDraftCurrency] = useState<CurrencyCode>(
@@ -182,7 +188,7 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
   };
 
   return (
-    <ScreenContainer bottomPadding={28}>
+    <ScreenContainer screenId="settings" bottomPadding={28}>
       <AppHeader
         title="Settings"
         subtitle="Preferences, themes, privacy & backup"
@@ -260,13 +266,23 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
 
       {/* Appearance & Themes */}
       {matchesSection(
-        'appearance theme dark light system accent color colour',
+        'appearance theme dark light system custom studio background gradient accent color colour',
       ) ? (
         <AppCard
           title="APPEARANCE & THEMES"
-          subtitle="Tap a mode or accent colour to apply instantly"
+          subtitle={`Active: ${activeProfile.name} · Pure white default`}
           elevated
         >
+          <View style={{ marginBottom: spacing.md }}>
+            <AppButton
+              title="OPEN CUSTOMIZATION STUDIO"
+              icon="palette"
+              size="sm"
+              onPress={() => navigation.navigate('CustomizationStudio')}
+              fullWidth
+            />
+          </View>
+
           <View style={[styles.modeRow, { marginBottom: spacing.md }]}>
             {THEME_MODES.map(item => {
               const active = mode === item.id;
@@ -310,6 +326,63 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
               );
             })}
           </View>
+
+          {mode === 'custom' ? (
+            <View style={{ marginBottom: spacing.md }}>
+              <Text
+                style={[
+                  typography.label,
+                  { color: colors.textMuted, marginBottom: spacing.xs + 2 },
+                ]}
+              >
+                CUSTOM THEME VARIANT
+              </Text>
+              <View style={styles.modeRow}>
+                {(
+                  [
+                    { id: 'system', label: 'SYSTEM' },
+                    { id: 'light', label: 'LIGHT' },
+                    { id: 'dark', label: 'DARK' },
+                  ] as const
+                ).map(v => {
+                  const active = customVariant === v.id;
+                  return (
+                    <Pressable
+                      key={v.id}
+                      accessibilityRole="button"
+                      onPress={() => setCustomVariant(v.id)}
+                      style={[
+                        styles.modeBtn,
+                        {
+                          borderRadius: radius.pill,
+                          borderColor: active
+                            ? colors.secondary
+                            : colors.border,
+                          backgroundColor: active
+                            ? colors.secondary
+                            : colors.surfaceMuted,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          typography.micro,
+                          {
+                            color: active
+                              ? colors.onSecondary
+                              : colors.textSecondary,
+                            fontWeight: active ? '700' : '600',
+                          },
+                        ]}
+                      >
+                        {v.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
 
           <Text
             style={[
@@ -375,6 +448,33 @@ export function SettingsScreen({ navigation }: Props): React.JSX.Element {
             error={hexError}
             autoCapitalize="characters"
           />
+
+          <AppButton
+            title={
+              showAccentPicker
+                ? 'HIDE CUSTOM COLOR PICKER'
+                : 'PICK YOUR OWN ACCENT COLOR'
+            }
+            variant="secondary"
+            icon="palette"
+            size="sm"
+            onPress={() => setShowAccentPicker(prev => !prev)}
+            fullWidth
+          />
+
+          {showAccentPicker ? (
+            <View style={{ marginTop: spacing.md }}>
+              <ColorPickerControl
+                label="YOUR CUSTOM ACCENT (HEX / RGB / HSL)"
+                value={colors.primary}
+                onChange={hex => {
+                  setHexInput(hex);
+                  setHexError(null);
+                  setCustomAccentHex(hex);
+                }}
+              />
+            </View>
+          ) : null}
         </AppCard>
       ) : null}
 

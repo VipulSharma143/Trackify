@@ -7,7 +7,16 @@ import {
   useState,
   type PropsWithChildren,
 } from 'react';
-import { Animated, Platform, StyleSheet, Text, View } from 'react-native';
+import {
+  Animated,
+  Easing,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { AppIcon, type AppIconName } from '../components/common/AppIcon';
+import { getReadableForeground, withAlpha } from '../theme/colors';
 import { useTheme } from '../theme/ThemeContext';
 
 export type ToastKind = 'success' | 'info' | 'warning' | 'error';
@@ -25,21 +34,28 @@ type ToastContextValue = {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function ToastProvider({ children }: PropsWithChildren) {
-  const { colors, radius } = useTheme();
+  const { colors, radius, elevation, motion } = useTheme();
   const [current, setCurrent] = useState<{
     message: string;
     kind: ToastKind;
   } | null>(null);
-  const opacity = useRef(new Animated.Value(0)).current;
+  const anim = useRef(new Animated.Value(0)).current;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const useNative = Platform.OS !== 'web';
 
   const hide = useCallback(() => {
-    Animated.timing(opacity, {
+    if (!motion.enabled) {
+      anim.setValue(0);
+      setCurrent(null);
+      return;
+    }
+    Animated.timing(anim, {
       toValue: 0,
-      duration: 180,
-      useNativeDriver: Platform.OS !== 'web',
+      duration: 160,
+      easing: Easing.in(Easing.cubic),
+      useNativeDriver: useNative,
     }).start(() => setCurrent(null));
-  }, [opacity]);
+  }, [anim, motion.enabled, useNative]);
 
   const showToast = useCallback(
     ({ message, kind = 'info', durationMs = 2600 }: ToastPayload) => {
@@ -47,14 +63,27 @@ export function ToastProvider({ children }: PropsWithChildren) {
         clearTimeout(timerRef.current);
       }
       setCurrent({ message, kind });
-      Animated.timing(opacity, {
-        toValue: 1,
-        duration: 180,
-        useNativeDriver: Platform.OS !== 'web',
-      }).start();
+      if (!motion.enabled) {
+        anim.setValue(1);
+      } else {
+        anim.setValue(0);
+        Animated.spring(anim, {
+          toValue: 1,
+          friction: motion.springFriction,
+          tension: motion.springTension,
+          useNativeDriver: useNative,
+        }).start();
+      }
       timerRef.current = setTimeout(hide, durationMs);
     },
-    [hide, opacity],
+    [
+      anim,
+      hide,
+      motion.enabled,
+      motion.springFriction,
+      motion.springTension,
+      useNative,
+    ],
   );
 
   useEffect(
@@ -68,12 +97,36 @@ export function ToastProvider({ children }: PropsWithChildren) {
 
   const bgColor =
     current?.kind === 'success'
-      ? colors.success
+      ? colors.primary
       : current?.kind === 'warning'
       ? colors.warning
       : current?.kind === 'error'
       ? colors.danger
-      : colors.text;
+      : colors.surfaceElevated;
+
+  const fgColor =
+    current?.kind === 'info' ? colors.text : getReadableForeground(bgColor);
+
+  const borderColor =
+    current?.kind === 'info'
+      ? withAlpha(colors.primary, 0.55)
+      : withAlpha(fgColor, 0.2);
+
+  const iconName: AppIconName =
+    current?.kind === 'success'
+      ? 'check'
+      : current?.kind === 'warning' || current?.kind === 'error'
+      ? 'warning'
+      : 'info';
+
+  const translateY = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [14, 0],
+  });
+  const scale = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.95, 1],
+  });
 
   return (
     <ToastContext.Provider value={{ showToast }}>
@@ -83,14 +136,22 @@ export function ToastProvider({ children }: PropsWithChildren) {
           <Animated.View
             style={[
               styles.banner,
+              elevation('lg'),
               {
-                opacity,
+                opacity: anim,
                 backgroundColor: bgColor,
+                borderColor,
                 borderRadius: radius.pill,
+                transform: [{ translateY }, { scale }],
               },
             ]}
           >
-            <Text style={[styles.text, { color: colors.surface }]}>
+            <AppIcon
+              name={iconName}
+              size={15}
+              color={current.kind === 'info' ? colors.primary : fgColor}
+            />
+            <Text style={[styles.text, { color: fgColor }]}>
               {current.message}
             </Text>
           </Animated.View>
@@ -118,18 +179,17 @@ const styles = StyleSheet.create({
     zIndex: 999,
   },
   banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
     paddingHorizontal: 18,
     paddingVertical: 11,
     maxWidth: 420,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.18,
-    shadowRadius: 12,
-    elevation: 6,
   },
   text: {
     fontSize: 13,
     fontWeight: '700',
-    textAlign: 'center',
+    flexShrink: 1,
   },
 });

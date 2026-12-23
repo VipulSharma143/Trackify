@@ -8,8 +8,13 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { useTheme } from '../../theme/ThemeContext';
 import { maxContentWidth } from '../../theme/spacing';
+import { useTheme } from '../../theme/ThemeContext';
+import type {
+  BackgroundSpec,
+  CustomizableScreenId,
+} from '../../theme/themeTypes';
+import { BackgroundSurface } from '../common/BackgroundSurface';
 import { MotionEntrance } from '../common/Motion';
 
 type ScreenContainerProps = PropsWithChildren<{
@@ -17,6 +22,8 @@ type ScreenContainerProps = PropsWithChildren<{
   edges?: ReadonlyArray<Edge>;
   contentStyle?: ViewStyle;
   bottomPadding?: number;
+  screenId?: CustomizableScreenId;
+  backgroundOverride?: BackgroundSpec;
 }>;
 
 export function ScreenContainer({
@@ -25,13 +32,16 @@ export function ScreenContainer({
   edges = ['top', 'left', 'right'],
   contentStyle,
   bottomPadding = 24,
+  screenId,
+  backgroundOverride,
 }: ScreenContainerProps): React.JSX.Element {
-  const { colors, spacing } = useTheme();
+  const { spacing, motion, getScreenBackground } = useTheme();
+  const bgSpec = backgroundOverride ?? getScreenBackground(screenId);
 
   const inner = (
     <MotionEntrance
-      distance={8}
-      duration={190}
+      distance={motion.enabled ? motion.entranceDistance : 0}
+      duration={motion.transitionMs}
       style={[
         styles.content,
         { maxWidth: maxContentWidth },
@@ -44,9 +54,10 @@ export function ScreenContainer({
 
   return (
     <SafeAreaView
-      style={[styles.safe, { backgroundColor: colors.background }]}
+      style={[styles.safe, { backgroundColor: bgSpec.solidColor }]}
       edges={edges}
     >
+      <BackgroundSurface spec={bgSpec} />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -88,7 +99,7 @@ export function ScreenContainer({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1 },
+  safe: { flex: 1, position: 'relative' },
   flex: { flex: 1 },
   scroll: { flexGrow: 1, alignItems: 'center' },
   nonScroll: { flex: 1, alignItems: 'center' },

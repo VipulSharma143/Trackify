@@ -12,7 +12,7 @@ Every directory listed here exists and contains source or native project files.
 | `mobile/web/` | Browser preview entry: `index.html`, `favicon.png`, `main.tsx`, `vite.config.ts` |
 | `mobile/__tests__/` | Jest tests (`8` suites: app, database, financeCalculations, format, lifeAndOta, recurring, splitCalculator, theme) |
 | `mobile/src/assets/` | Avora PNG emblem (`images/logo.png`) + `.ts` / `.web.ts` asset loaders |
-| `mobile/src/components/` | Shared UI (`common/`, `charts/`, `finance/`, `layout/`, `navigation/`) including `ErrorBoundary`, `Motion`, `QuickAddSheet`, `DashboardCustomizerSheet`, `TrackifyLogo` |
+| `mobile/src/components/` | Shared UI (`common/`, `charts/`, `customization/`, `finance/`, `layout/`, `navigation/`, `widgets/`) including `BackgroundSurface`, `ColorPickerControl`, `BackgroundCustomizer`, `WidgetFrame`, `ErrorBoundary`, `Motion`, `QuickAddSheet`, `DashboardCustomizerSheet`, `TrackifyLogo` |
 | `mobile/src/context/` | `FinanceContext`, `LifeContext`, `ToastContext`, and `ThemeContext` |
 | `mobile/src/storage/` | Atomic table storage (`tableStorage.ts` / `.web.ts`), lightweight pref driver (`storageDriver.ts` / `.web.ts`), Schema v3 migrations, `runInTransaction`, indexes & soft-delete Trash recovery (`database.ts`) |
 | `mobile/src/screens/` & `navigation/` | `SplashScreen`, `OnboardingScreen`, `MainTabsScreen` (`Dashboard`, `Transactions`, `Analytics`, `Budgets`), `TasksScreen`, `HabitsScreen`, `CalendarScreen`, `NotesScreen`, `GoalsScreen`, `GlobalSearchScreen`, `SettingsScreen`, `UpdatesScreen`, `WhatsNewScreen`, `BackupScreen`, `AppLockScreen`, `AboutScreen`, `RemindersScreen`, `CategoryManagerScreen`, `RecurringManagerScreen`, `TransactionFormScreen`, `TransactionDetailScreen` |

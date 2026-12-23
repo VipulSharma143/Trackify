@@ -28,7 +28,7 @@ export function BetaBadge({
         },
       ]}
     >
-      <StatusDot color={isPrimary ? colors.success : colors.primary} size={5} />
+      <StatusDot color={colors.primary} size={5} />
       <Text
         style={[
           typography.micro,

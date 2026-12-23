@@ -143,7 +143,7 @@ export function TasksScreen({ navigation }: Props): React.JSX.Element {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer screenId="life">
       <AppHeader
         title="Tasks"
         subtitle={`${summary.pendingCount} pending • ${summary.overdueCount} overdue`}

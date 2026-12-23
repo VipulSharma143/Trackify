@@ -1,4 +1,5 @@
 import { Platform, type TextStyle } from 'react-native';
+import type { FontScaleStyle, FontWeightMode } from './themeTypes';
 
 export const fontFamilies = {
   sans: Platform.select({
@@ -29,7 +30,9 @@ export type TypographyRole =
   | 'amountRow'
   | 'amountCompact';
 
-export const typography: Record<TypographyRole, TextStyle> = {
+export type TypographyTokens = Record<TypographyRole, TextStyle>;
+
+const BASE_TYPOGRAPHY: TypographyTokens = {
   display: {
     fontSize: 32,
     lineHeight: 38,
@@ -111,3 +114,51 @@ export const typography: Record<TypographyRole, TextStyle> = {
     fontVariant: ['tabular-nums'],
   },
 };
+
+export const typography: TypographyTokens = BASE_TYPOGRAPHY;
+
+function adjustWeight(
+  weight: TextStyle['fontWeight'],
+  mode: FontWeightMode,
+): TextStyle['fontWeight'] {
+  if (mode === 'medium') return weight;
+  const numeric = Number(weight ?? '400') || 400;
+  if (mode === 'regular') {
+    const shifted = Math.max(400, numeric - 100);
+    return String(shifted) as TextStyle['fontWeight'];
+  }
+  const shifted = Math.min(800, numeric + 100);
+  return String(shifted) as TextStyle['fontWeight'];
+}
+
+export function createTypographyTokens(
+  fontScale: FontScaleStyle,
+  weightMode: FontWeightMode,
+): TypographyTokens {
+  const scale =
+    fontScale === 'compact'
+      ? 0.92
+      : fontScale === 'comfortable'
+      ? 1.07
+      : fontScale === 'large'
+      ? 1.15
+      : 1;
+
+  if (scale === 1 && weightMode === 'medium') {
+    return BASE_TYPOGRAPHY;
+  }
+
+  const out = {} as TypographyTokens;
+  (Object.keys(BASE_TYPOGRAPHY) as TypographyRole[]).forEach(role => {
+    const spec = BASE_TYPOGRAPHY[role];
+    out[role] = {
+      ...spec,
+      fontSize: spec.fontSize ? Math.round(spec.fontSize * scale) : undefined,
+      lineHeight: spec.lineHeight
+        ? Math.round(spec.lineHeight * scale)
+        : undefined,
+      fontWeight: adjustWeight(spec.fontWeight, weightMode),
+    };
+  });
+  return out;
+}

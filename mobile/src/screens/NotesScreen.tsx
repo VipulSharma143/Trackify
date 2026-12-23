@@ -106,7 +106,7 @@ export function NotesScreen({ navigation }: Props): React.JSX.Element {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer screenId="life">
       <AppHeader
         title="Notes"
         subtitle={`${notes.length} local note(s)`}

@@ -83,13 +83,27 @@ export type DashboardWidgetId =
   | 'habitProgress'
   | 'upcomingEvents'
   | 'savingsGoals'
-  | 'quickActions';
+  | 'quickActions'
+  | 'netWorthSnapshot';
+
+export type WidgetSize = 'compact' | 'standard' | 'expanded';
+export type WidgetLayoutStyle = 'card' | 'minimal' | 'accented' | 'grid';
+
+export type WidgetAppearance = {
+  size?: WidgetSize;
+  layout?: WidgetLayoutStyle;
+  backgroundColor?: string;
+  gradientEnd?: string;
+  accentColor?: string;
+  hiddenElements?: string[];
+};
 
 export type DashboardWidgetConfig = {
   id: DashboardWidgetId;
   label: string;
   visible: boolean;
   order: number;
+  appearance?: WidgetAppearance;
 };
 
 export type FirstDayOfWeek = 'monday' | 'sunday';

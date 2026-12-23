@@ -163,7 +163,7 @@ erDiagram
 
 - **Personal Finance:** Track expenses and income (INR default with multi-currency support), manage categories and payment methods, automate recurring entries, monitor weekly/monthly budgets, and explore interactive charts and real-data spending insights.
 - **Daily Workspace:** Stay on top of tasks (priorities, deadlines, recurring schedules), daily/weekly habits with streak tracking, calendar timelines, pinned `#tag` notes, savings/personal goals, and unified global search.
-- **Customizable Dashboard:** Reorder or toggle dashboard widgets and jump quickly from a centered `[+]` action sheet.
+- **Customizable Dashboard & Appearance Studio:** Pure white (`#FFFFFF`) default canvas with a full Customization Studio (HEX/RGB/HSL color picker, solid & multi-direction gradient backgrounds globally or per screen, independent color roles, typography/shape/density/motion controls, light/dark custom variants, and live preview), plus modular drag-and-drop dashboard widgets (add, remove, reorder, resize, layout styles, per-widget colors, and element toggles).
 - **Privacy & Security:** Keep data offline on your device, lock access with a numeric PIN or your phone's screen lock/biometrics, export full JSON or spreadsheet CSV backups, restore safely without silent overwrites, and recover items from Trash.
 - **Automatic App Updates:** Check for updates inside **Settings → App Updates** to receive compatible JS/UI updates directly or jump straight to the latest release APK when native updates are required.
 

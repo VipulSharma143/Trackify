@@ -23,6 +23,7 @@ import { SummaryCard } from '../components/common/SummaryCard';
 import { TrackifyLogo } from '../components/common/TrackifyLogo';
 import { TransactionItem } from '../components/finance/TransactionItem';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
+import { WidgetFrame } from '../components/widgets/WidgetFrame';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
 import { useLife } from '../context/LifeContext';
@@ -44,9 +45,16 @@ import { DEFAULT_DASHBOARD_WIDGETS } from '../storage/seedDefaults';
 import { withAlpha } from '../theme/colors';
 import { useTheme } from '../theme/ThemeContext';
 import type { TimeframeView, TransactionType } from '../types/finance.types';
-import type { DashboardWidgetId } from '../types/life.types';
+import type {
+  DashboardWidgetConfig,
+  DashboardWidgetId,
+} from '../types/life.types';
 import { formatCurrency, formatShortDate } from '../utils/format';
 import { triggerSelectionHaptic, triggerSuccessHaptic } from '../utils/haptics';
+import {
+  isElementVisible,
+  normalizeDashboardWidgets,
+} from '../widgets/widgetRegistry';
 
 type DashboardScreenProps = {
   onOpenAddTransaction: (initialType?: TransactionType) => void;
@@ -62,6 +70,7 @@ type DashboardScreenProps = {
   onOpenGlobalSearch: () => void;
   onOpenUpdates: () => void;
   onOpenAccount: () => void;
+  onOpenStudio: () => void;
 };
 
 const TIMEFRAMES: ReadonlyArray<{ id: TimeframeView; label: string }> = [
@@ -85,6 +94,7 @@ export function DashboardScreen({
   onOpenGlobalSearch,
   onOpenUpdates,
   onOpenAccount,
+  onOpenStudio,
 }: DashboardScreenProps): React.JSX.Element {
   const { colors, radius, spacing, typography } = useTheme();
   const { session } = useAuth();
@@ -116,6 +126,9 @@ export function DashboardScreen({
     null,
   );
   const [customizerOpen, setCustomizerOpen] = useState(false);
+  const [editWidgets, setEditWidgets] = useState(false);
+  const [configuringWidgetId, setConfiguringWidgetId] =
+    useState<DashboardWidgetId | null>(null);
 
   const period = useMemo(
     () => getPeriodBounds(timeframe, anchorDate),
@@ -206,13 +219,14 @@ export function DashboardScreen({
     });
   };
 
-  const widgetOrder = useMemo(() => {
-    const raw =
-      preferences.dashboardWidgets?.length > 0
-        ? preferences.dashboardWidgets
-        : DEFAULT_DASHBOARD_WIDGETS;
-    return [...raw].sort((a, b) => a.order - b.order);
-  }, [preferences.dashboardWidgets]);
+  const widgetOrder = useMemo(
+    () =>
+      normalizeDashboardWidgets(
+        preferences.dashboardWidgets,
+        DEFAULT_DASHBOARD_WIDGETS,
+      ),
+    [preferences.dashboardWidgets],
+  );
 
   const totalAlertsCount =
     alerts.length +
@@ -301,8 +315,63 @@ export function DashboardScreen({
     </Pressable>
   );
 
-  const renderWidget = (id: DashboardWidgetId): React.JSX.Element | null => {
+  const renderWidgetContent = (
+    widget: DashboardWidgetConfig,
+  ): React.JSX.Element | null => {
+    const { id, appearance } = widget;
+    const widgetAccent = appearance?.accentColor ?? colors.primary;
     switch (id) {
+      case 'netWorthSnapshot': {
+        const totalIn = metrics.totalIncome;
+        const totalOut = metrics.totalExpenses;
+        const savingsRate =
+          totalIn > 0
+            ? Math.max(
+                0,
+                Math.min(
+                  100,
+                  Math.round(((totalIn - totalOut) / totalIn) * 100),
+                ),
+              )
+            : 0;
+        return (
+          <AppCard
+            title="CASHFLOW & SAVINGS RATE"
+            subtitle={
+              isElementVisible(appearance, 'subtitle')
+                ? `${period.label} · Net ${formatCurrency(
+                    metrics.netCashFlow,
+                    preferences.currency,
+                    { signed: metrics.netCashFlow > 0 },
+                  )}`
+                : undefined
+            }
+            showDot
+            accentTint={widgetAccent}
+            elevated
+            onPress={() => onNavigateTab('Analytics')}
+          >
+            <View style={styles.catTop}>
+              <Text style={[typography.amountCard, { color: colors.text }]}>
+                {`${savingsRate}% SAVED`}
+              </Text>
+              <Text style={[typography.micro, { color: widgetAccent }]}>
+                {totalIn > 0 ? 'OF PERIOD INCOME' : 'ADD INCOME TO TRACK'}
+              </Text>
+            </View>
+            {isElementVisible(appearance, 'progressBar') ? (
+              <View style={{ marginTop: spacing.sm }}>
+                <DotMatrixProgress
+                  percent={savingsRate}
+                  dots={20}
+                  size={5}
+                  activeColor={widgetAccent}
+                />
+              </View>
+            ) : null}
+          </AppCard>
+        );
+      }
       case 'todayOverview': {
         const snapshotTiles: Array<{
           label: string;
@@ -343,10 +412,14 @@ export function DashboardScreen({
 
         return (
           <AppCard
-            key="todayOverview"
             title="TODAY'S SNAPSHOT"
-            subtitle={formatShortDate(new Date().toISOString())}
+            subtitle={
+              isElementVisible(appearance, 'subtitle')
+                ? formatShortDate(new Date().toISOString())
+                : undefined
+            }
             showDot
+            accentTint={appearance?.accentColor}
             elevated
           >
             <View style={styles.bentoGrid}>
@@ -378,11 +451,13 @@ export function DashboardScreen({
                           >
                             {tile.label}
                           </Text>
-                          <AppIcon
-                            name={tile.icon}
-                            size={13}
-                            color={tile.tint}
-                          />
+                          {isElementVisible(appearance, 'icons') ? (
+                            <AppIcon
+                              name={tile.icon}
+                              size={13}
+                              color={tile.tint}
+                            />
+                          ) : null}
                         </View>
                         <Text
                           numberOfLines={1}
@@ -407,52 +482,56 @@ export function DashboardScreen({
 
       case 'balanceSummary':
         return (
-          <View key="balanceSummary" style={{ marginBottom: spacing.md }}>
-            <View
-              style={[
-                styles.segmented,
-                {
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  borderRadius: radius.pill,
-                  padding: 4,
-                  marginBottom: spacing.sm + 4,
-                },
-              ]}
-            >
-              {TIMEFRAMES.map(item => {
-                const active = item.id === timeframe;
-                return (
-                  <Pressable
-                    key={item.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                    onPress={() => setTimeframe(item.id)}
-                    style={[
-                      styles.segmentItem,
-                      {
-                        borderRadius: radius.pill,
-                        backgroundColor: active ? colors.text : 'transparent',
-                      },
-                    ]}
-                  >
-                    <Text
-                      numberOfLines={1}
+          <View style={{ marginBottom: spacing.xs }}>
+            {isElementVisible(appearance, 'timeframeTabs') ? (
+              <View
+                style={[
+                  styles.segmented,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    borderRadius: radius.pill,
+                    padding: 4,
+                    marginBottom: spacing.sm + 4,
+                  },
+                ]}
+              >
+                {TIMEFRAMES.map(item => {
+                  const active = item.id === timeframe;
+                  return (
+                    <Pressable
+                      key={item.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: active }}
+                      onPress={() => setTimeframe(item.id)}
                       style={[
-                        typography.micro,
+                        styles.segmentItem,
                         {
-                          color: active ? colors.textInverse : colors.textMuted,
-                          fontWeight: active ? '700' : '600',
-                          letterSpacing: 1,
+                          borderRadius: radius.pill,
+                          backgroundColor: active ? colors.text : 'transparent',
                         },
                       ]}
                     >
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          typography.micro,
+                          {
+                            color: active
+                              ? colors.textInverse
+                              : colors.textMuted,
+                            fontWeight: active ? '700' : '600',
+                            letterSpacing: 1,
+                          },
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
 
             <DepthSurface
               depthLevel="hero"
@@ -559,108 +638,124 @@ export function DashboardScreen({
                   : ''}
               </Text>
 
-              {metrics.monthlyBudgetUtilisation !== null ? (
-                <View style={{ marginBottom: spacing.md }}>
-                  <DotMatrixProgress
-                    percent={metrics.monthlyBudgetUtilisation}
-                    activeColor={
-                      metrics.monthlyBudgetUtilisation > 100
-                        ? colors.danger
-                        : colors.primary
-                    }
-                  />
-                </View>
-              ) : (
-                <DotMatrixDivider />
-              )}
+              {isElementVisible(appearance, 'progressBar') ? (
+                metrics.monthlyBudgetUtilisation !== null ? (
+                  <View style={{ marginBottom: spacing.md }}>
+                    <DotMatrixProgress
+                      percent={metrics.monthlyBudgetUtilisation}
+                      activeColor={
+                        metrics.monthlyBudgetUtilisation > 100
+                          ? colors.danger
+                          : widgetAccent
+                      }
+                    />
+                  </View>
+                ) : (
+                  <DotMatrixDivider />
+                )
+              ) : null}
 
-              <View style={styles.quickActions}>
-                <View style={styles.quickBtn}>
-                  <AppButton
-                    title="ADD EXPENSE"
-                    icon="minus"
-                    size="sm"
-                    onPress={() => onOpenAddTransaction('expense')}
-                    fullWidth
-                  />
+              {isElementVisible(appearance, 'quickButtons') ? (
+                <View style={styles.quickActions}>
+                  <View style={styles.quickBtn}>
+                    <AppButton
+                      title="ADD EXPENSE"
+                      icon="minus"
+                      size="sm"
+                      onPress={() => onOpenAddTransaction('expense')}
+                      fullWidth
+                    />
+                  </View>
+                  <View style={styles.quickBtn}>
+                    <AppButton
+                      title="ADD INCOME"
+                      icon="plus"
+                      variant="secondary"
+                      size="sm"
+                      onPress={() => onOpenAddTransaction('income')}
+                      fullWidth
+                    />
+                  </View>
                 </View>
-                <View style={styles.quickBtn}>
-                  <AppButton
-                    title="ADD INCOME"
-                    icon="plus"
-                    variant="secondary"
-                    size="sm"
-                    onPress={() => onOpenAddTransaction('income')}
-                    fullWidth
-                  />
-                </View>
-              </View>
+              ) : null}
             </DepthSurface>
 
-            <View style={styles.gridRow}>
-              <SummaryCard
-                title="INCOME"
-                value={formatCurrency(
-                  metrics.totalIncome,
-                  preferences.currency,
-                )}
-                subtitle={`${periodIncomeTxs.length} INFLOW${
-                  periodIncomeTxs.length === 1 ? '' : 'S'
-                }`}
-                icon="arrow-down"
-                accentColor={colors.income}
-                onPress={() =>
-                  openBreakdown(
-                    'Income Received',
-                    period.label,
+            {isElementVisible(appearance, 'incomeNetCards') ? (
+              <View style={styles.gridRow}>
+                <SummaryCard
+                  title="INCOME"
+                  value={formatCurrency(
                     metrics.totalIncome,
-                    periodIncomeTxs,
-                  )
-                }
-              />
-              <SummaryCard
-                title={
-                  metrics.remainingMonthlyBudget !== null
-                    ? 'BUDGET LEFT'
-                    : 'NET BALANCE'
-                }
-                value={
-                  metrics.remainingMonthlyBudget !== null
-                    ? formatCurrency(
-                        Math.max(0, metrics.remainingMonthlyBudget),
-                        preferences.currency,
-                      )
-                    : formatCurrency(metrics.netCashFlow, preferences.currency)
-                }
-                subtitle={
-                  metrics.remainingMonthlyBudget !== null
-                    ? metrics.remainingMonthlyBudget < 0
-                      ? `OVER BY ${formatCurrency(
-                          Math.abs(metrics.remainingMonthlyBudget),
+                    preferences.currency,
+                  )}
+                  subtitle={`${periodIncomeTxs.length} INFLOW${
+                    periodIncomeTxs.length === 1 ? '' : 'S'
+                  }`}
+                  icon="arrow-down"
+                  accentColor={colors.income}
+                  onPress={() =>
+                    openBreakdown(
+                      'Income Received',
+                      period.label,
+                      metrics.totalIncome,
+                      periodIncomeTxs,
+                    )
+                  }
+                />
+                <SummaryCard
+                  title={
+                    metrics.remainingMonthlyBudget !== null
+                      ? 'BUDGET LEFT'
+                      : 'NET BALANCE'
+                  }
+                  value={
+                    metrics.remainingMonthlyBudget !== null
+                      ? formatCurrency(
+                          Math.max(0, metrics.remainingMonthlyBudget),
                           preferences.currency,
-                        )}`
-                      : 'MONTHLY CAP'
-                    : metrics.totalIncome > 0
-                    ? 'INCOME - SPENT'
-                    : 'ADD INCOME OR BUDGET'
-                }
-                icon="budgets"
-                accentColor={
-                  metrics.remainingMonthlyBudget !== null &&
-                  metrics.remainingMonthlyBudget < 0
-                    ? colors.danger
-                    : colors.income
-                }
-                onPress={() => onNavigateTab('Budgets')}
-              />
-            </View>
+                        )
+                      : formatCurrency(
+                          metrics.netCashFlow,
+                          preferences.currency,
+                        )
+                  }
+                  subtitle={
+                    metrics.remainingMonthlyBudget !== null
+                      ? metrics.remainingMonthlyBudget < 0
+                        ? `OVER BY ${formatCurrency(
+                            Math.abs(metrics.remainingMonthlyBudget),
+                            preferences.currency,
+                          )}`
+                        : 'MONTHLY CAP'
+                      : metrics.totalIncome > 0
+                      ? 'INCOME - SPENT'
+                      : 'ADD INCOME OR BUDGET'
+                  }
+                  icon="budgets"
+                  accentColor={
+                    metrics.remainingMonthlyBudget !== null &&
+                    metrics.remainingMonthlyBudget < 0
+                      ? colors.danger
+                      : colors.income
+                  }
+                  onPress={() => onNavigateTab('Budgets')}
+                />
+              </View>
+            ) : null}
           </View>
         );
 
       case 'quickActions':
         return (
-          <View key="quickActions" style={{ marginBottom: spacing.md }}>
-            <SectionHeader title="LIFE HUB" />
+          <View style={{ marginBottom: spacing.md }}>
+            <SectionHeader
+              title="LIFE HUB"
+              subtitle={
+                isElementVisible(appearance, 'subtitle')
+                  ? 'Tasks, habits, calendar, notes & goals'
+                  : undefined
+              }
+            />
             <View style={styles.hubGrid}>
               {[
                 quickModuleButtons.slice(0, 3),
@@ -691,7 +786,7 @@ export function DashboardScreen({
                         >
                           <AppIcon name={btn.icon} size={15} color={btn.tint} />
                         </View>
-                        {btn.badge ? (
+                        {btn.badge && isElementVisible(appearance, 'badges') ? (
                           <View
                             style={[
                               styles.moduleBadge,
@@ -737,20 +832,27 @@ export function DashboardScreen({
       case 'weeklyChart':
         return (
           <ChartContainer
-            key="weeklyChart"
             title="SPENDING PULSE"
-            subtitle={`Spent ${formatCurrency(
-              metrics.monthSpending,
-              preferences.currency,
-            )} · Income ${formatCurrency(
-              metrics.monthIncome,
-              preferences.currency,
-            )}`}
+            subtitle={
+              isElementVisible(appearance, 'subtitle')
+                ? `Spent ${formatCurrency(
+                    metrics.monthSpending,
+                    preferences.currency,
+                  )} · Income ${formatCurrency(
+                    metrics.monthIncome,
+                    preferences.currency,
+                  )}`
+                : undefined
+            }
             onExpand={() => onNavigateTab('Analytics')}
-            legend={[
-              { label: 'Spent', color: colors.primary },
-              { label: 'Income', color: colors.income },
-            ]}
+            legend={
+              isElementVisible(appearance, 'legend')
+                ? [
+                    { label: 'Spent', color: widgetAccent },
+                    { label: 'Income', color: colors.income },
+                  ]
+                : undefined
+            }
           >
             <InteractiveBarChart
               data={trendSeries.map(pt => ({
@@ -1164,11 +1266,17 @@ export function DashboardScreen({
   };
 
   return (
-    <ScreenContainer bottomPadding={20}>
+    <ScreenContainer screenId="dashboard" bottomPadding={20}>
       {/* Top Minimal Brand Bar */}
       <View style={[styles.topHeader, { marginBottom: spacing.sm + 2 }]}>
         <TrackifyLogo size={32} showWordmark showBetaBadge />
         <View style={styles.headerActions}>
+          <CircleIconButton
+            icon="palette"
+            accessibilityLabel="Customization Studio"
+            size={34}
+            onPress={onOpenStudio}
+          />
           <CircleIconButton
             icon="search"
             accessibilityLabel="Global Search"
@@ -1236,28 +1344,67 @@ export function DashboardScreen({
             ? `${session.user.name.toUpperCase()} · WORKSPACE`
             : 'PERSONAL WORKSPACE'}
         </Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Customize Dashboard Widgets"
-          onPress={() => setCustomizerOpen(true)}
-          style={({ pressed }) => [
-            styles.customizePill,
-            {
-              backgroundColor: colors.surface,
-              borderColor: colors.border,
-              borderRadius: radius.pill,
-              opacity: pressed ? 0.72 : 1,
-            },
-          ]}
-        >
-          <AppIcon name="sliders" size={12} color={colors.text} />
-          <Text
-            numberOfLines={1}
-            style={[typography.micro, { color: colors.text, marginLeft: 5 }]}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Toggle Widget Edit Mode"
+            onPress={() => setEditWidgets(prev => !prev)}
+            style={({ pressed }) => [
+              styles.customizePill,
+              {
+                backgroundColor: editWidgets
+                  ? colors.primarySoft
+                  : colors.surface,
+                borderColor: editWidgets ? colors.primary : colors.border,
+                borderRadius: radius.pill,
+                opacity: pressed ? 0.72 : 1,
+              },
+            ]}
           >
-            CUSTOMIZE
-          </Text>
-        </Pressable>
+            <AppIcon
+              name={editWidgets ? 'check' : 'edit'}
+              size={12}
+              color={editWidgets ? colors.primary : colors.text}
+            />
+            <Text
+              numberOfLines={1}
+              style={[
+                typography.micro,
+                {
+                  color: editWidgets ? colors.primary : colors.text,
+                  marginLeft: 5,
+                },
+              ]}
+            >
+              {editWidgets ? 'DONE' : 'EDIT'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Customize Dashboard Widgets"
+            onPress={() => {
+              setConfiguringWidgetId(null);
+              setCustomizerOpen(true);
+            }}
+            style={({ pressed }) => [
+              styles.customizePill,
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderRadius: radius.pill,
+                opacity: pressed ? 0.72 : 1,
+              },
+            ]}
+          >
+            <AppIcon name="sliders" size={12} color={colors.text} />
+            <Text
+              numberOfLines={1}
+              style={[typography.micro, { color: colors.text, marginLeft: 5 }]}
+            >
+              WIDGETS
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
       {/* App Update Available Banner */}
@@ -1341,12 +1488,31 @@ export function DashboardScreen({
         </DepthSurface>
       ) : null}
 
-      {widgetOrder.map(w => (w.visible ? renderWidget(w.id) : null))}
+      {widgetOrder.map(w =>
+        w.visible ? (
+          <WidgetFrame
+            key={w.id}
+            title={w.label}
+            appearance={w.appearance}
+            editMode={editWidgets}
+            onConfigure={() => {
+              setConfiguringWidgetId(w.id);
+              setCustomizerOpen(true);
+            }}
+          >
+            {renderWidgetContent(w)}
+          </WidgetFrame>
+        ) : null,
+      )}
 
       <DashboardCustomizerSheet
         visible={customizerOpen}
         widgets={widgetOrder}
-        onClose={() => setCustomizerOpen(false)}
+        initialWidgetId={configuringWidgetId}
+        onClose={() => {
+          setCustomizerOpen(false);
+          setConfiguringWidgetId(null);
+        }}
         onSave={next => {
           updatePreferences({ dashboardWidgets: next }).catch(() => undefined);
         }}

@@ -151,7 +151,7 @@ export function CalendarScreen({ navigation }: Props): React.JSX.Element {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer screenId="life">
       <AppHeader
         title="Calendar"
         subtitle="Events, task deadlines & bills"

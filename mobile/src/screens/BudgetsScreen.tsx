@@ -129,7 +129,7 @@ export function BudgetsScreen({
   };
 
   return (
-    <ScreenContainer bottomPadding={24}>
+    <ScreenContainer screenId="budgets" bottomPadding={24}>
       <AppHeader
         title="Limits & Insights"
         subtitle="SPENDING CAPS & REAL TELEMETRY"

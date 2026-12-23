@@ -91,7 +91,7 @@ export function GoalsScreen({ navigation }: Props): React.JSX.Element {
       : `${amount} ${goal.unitLabel || 'units'}`;
 
   return (
-    <ScreenContainer>
+    <ScreenContainer screenId="life">
       <AppHeader
         title="Goals"
         subtitle={`${

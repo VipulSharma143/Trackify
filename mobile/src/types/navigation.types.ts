@@ -5,6 +5,7 @@ export type RootStackParamList = {
   Onboarding: undefined;
   MainTabs: undefined;
   Settings: undefined;
+  CustomizationStudio: undefined;
   TransactionForm:
     | {
         transactionId?: string;

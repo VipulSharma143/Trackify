@@ -93,7 +93,7 @@ export function HabitsScreen({ navigation }: Props): React.JSX.Element {
   };
 
   return (
-    <ScreenContainer>
+    <ScreenContainer screenId="life">
       <AppHeader
         title="Habits"
         subtitle={`${completedTodayCount}/${habits.length} done today • Best streak ${bestOverallStreak}d`}

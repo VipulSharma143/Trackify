@@ -87,7 +87,11 @@ export function TransactionsScreen({
   }, [results]);
 
   return (
-    <ScreenContainer scrollable={false} bottomPadding={0}>
+    <ScreenContainer
+      screenId="transactions"
+      scrollable={false}
+      bottomPadding={0}
+    >
       <AppHeader
         title="Activity Log"
         subtitle={`${results.length} ENTRIES · SPENT ${formatCurrency(

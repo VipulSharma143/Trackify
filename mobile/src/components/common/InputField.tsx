@@ -62,8 +62,8 @@ export function InputField({
         style={[
           styles.inputWrap,
           {
-            backgroundColor: colors.surface,
-            borderColor: error ? colors.danger : colors.border,
+            backgroundColor: colors.inputBackground,
+            borderColor: error ? colors.danger : colors.inputBorder,
             borderRadius: radius.md,
             paddingHorizontal: spacing.sm + 4,
             minHeight: multiline ? 88 : 48,
@@ -79,7 +79,7 @@ export function InputField({
               marginTop: multiline ? 2 : 0,
             }}
           >
-            <AppIcon name={leftIcon} size={17} color={colors.textMuted} />
+            <AppIcon name={leftIcon} size={17} color={colors.iconColor} />
           </View>
         ) : null}
         <TextInput

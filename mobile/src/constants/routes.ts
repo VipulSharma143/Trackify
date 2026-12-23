@@ -6,6 +6,7 @@ export const routePaths: Record<keyof RootStackParamList, string> = {
   Onboarding: 'onboarding',
   MainTabs: '',
   Settings: 'settings',
+  CustomizationStudio: 'studio',
   TransactionForm: 'transaction/edit',
   TransactionDetail: 'transaction/detail',
   CategoryManager: 'categories',
