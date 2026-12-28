@@ -1,9 +1,111 @@
 import {
   calculateExpenseShares,
   computeGroupBalances,
+  getExpenseMemberImpacts,
   simplifyDebts,
+  validateSplitInputs,
 } from '../src/utils/splitCalculator';
 import type { GroupExpense, Settlement } from '../src/types/group.types';
+
+test('splits ₹1,000 dinner equally across A, B, C, D and computes exact balances and simplified debts', () => {
+  const shares = calculateExpenseShares(1000, 'A', 'equal', [
+    { memberId: 'A' },
+    { memberId: 'B' },
+    { memberId: 'C' },
+    { memberId: 'D' },
+  ]);
+  expect(shares.map(s => s.amountOwed)).toEqual([250, 250, 250, 250]);
+
+  const dinner: GroupExpense = {
+    id: 'ge_dinner',
+    groupId: 'g_friends',
+    title: 'Dinner',
+    totalAmount: 1000,
+    paidByMemberId: 'A',
+    participants: ['A', 'B', 'C', 'D'],
+    splitMethod: 'equal',
+    shares,
+    occurredAtIso: '2026-12-28T19:00:00.000Z',
+    categoryId: 'cat_exp_food',
+    description: '',
+    notes: '',
+    location: '',
+    tags: [],
+    attachments: [],
+    context: { whereMade: '', whyMade: '', whatPurchased: '' },
+    createdAtUtc: '2026-12-28T19:00:00.000Z',
+    updatedAtUtc: '2026-12-28T19:00:00.000Z',
+    deletedAtUtc: null,
+    syncStatus: 'local',
+  };
+
+  expect(getExpenseMemberImpacts(dinner)).toEqual([
+    { fromMemberId: 'B', toMemberId: 'A', amount: 250 },
+    { fromMemberId: 'C', toMemberId: 'A', amount: 250 },
+    { fromMemberId: 'D', toMemberId: 'A', amount: 250 },
+  ]);
+
+  const balances = computeGroupBalances(['A', 'B', 'C', 'D'], [dinner], []);
+  expect(balances.find(b => b.memberId === 'A')?.netBalance).toBe(750);
+  expect(balances.find(b => b.memberId === 'A')?.expensePaid).toBe(1000);
+  expect(balances.find(b => b.memberId === 'B')?.netBalance).toBe(-250);
+
+  const debts = simplifyDebts(balances);
+  expect(debts).toEqual([
+    { fromMemberId: 'B', toMemberId: 'A', amount: 250 },
+    { fromMemberId: 'C', toMemberId: 'A', amount: 250 },
+    { fromMemberId: 'D', toMemberId: 'A', amount: 250 },
+  ]);
+
+  // Partial payment: B settles ₹100 of ₹250
+  const partialSettlement: Settlement = {
+    id: 'st_partial',
+    groupId: 'g_friends',
+    fromMemberId: 'B',
+    toMemberId: 'A',
+    amount: 100,
+    settledAtIso: '2026-12-28T20:00:00.000Z',
+    notes: 'Partial UPI',
+    createdAtUtc: '2026-12-28T20:00:00.000Z',
+    updatedAtUtc: '2026-12-28T20:00:00.000Z',
+    deletedAtUtc: null,
+    syncStatus: 'local',
+  };
+
+  const afterPartial = computeGroupBalances(
+    ['A', 'B', 'C', 'D'],
+    [dinner],
+    [partialSettlement],
+  );
+  expect(afterPartial.find(b => b.memberId === 'A')?.netBalance).toBe(650);
+  expect(afterPartial.find(b => b.memberId === 'B')?.netBalance).toBe(-150);
+  expect(simplifyDebts(afterPartial)).toEqual([
+    { fromMemberId: 'C', toMemberId: 'A', amount: 250 },
+    { fromMemberId: 'D', toMemberId: 'A', amount: 250 },
+    { fromMemberId: 'B', toMemberId: 'A', amount: 150 },
+  ]);
+});
+
+test('validateSplitInputs enforces exact and percentage totals cleanly', () => {
+  expect(
+    validateSplitInputs(100, 'exact', [
+      { memberId: 'A', exactAmount: 40 },
+      { memberId: 'B', exactAmount: 50 },
+    ]).valid,
+  ).toBe(false);
+  expect(
+    validateSplitInputs(100, 'exact', [
+      { memberId: 'A', exactAmount: 40 },
+      { memberId: 'B', exactAmount: 60 },
+    ]).valid,
+  ).toBe(true);
+  expect(
+    validateSplitInputs(100, 'percentage', [
+      { memberId: 'A', percentage: 60 },
+      { memberId: 'B', percentage: 40 },
+    ]).valid,
+  ).toBe(true);
+});
 
 test('calculateExpenseShares splits equally without losing cents', () => {
   const shares = calculateExpenseShares(100, 'u1', 'equal', [

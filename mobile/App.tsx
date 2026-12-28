@@ -4,11 +4,13 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './src/components/common/ErrorBoundary';
 import { AuthProvider } from './src/context/AuthContext';
 import { FinanceProvider, useFinance } from './src/context/FinanceContext';
+import { GroupProvider } from './src/context/GroupContext';
 import { LifeProvider } from './src/context/LifeContext';
 import { ToastProvider } from './src/context/ToastContext';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { AppLockScreen } from './src/screens/AppLockScreen';
 import { isDeviceAuthInProgress } from './src/services/security.service';
+import { confirmBootSuccess } from './src/services/otaUpdate.service';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { configureOtaAndroidAssets } from './src/utils/configureOtaAssets';
 
@@ -23,6 +25,11 @@ function AppRoot(): React.JSX.Element {
   const hasValidCredential = Boolean(
     preferences.appLockPinHash || preferences.appLockUseDeviceAuth,
   );
+
+  // Confirm healthy OTA JS boot immediately once root component mounts.
+  useEffect(() => {
+    confirmBootSuccess().catch(() => undefined);
+  }, []);
 
   // Lock once on initial app launch when App Lock is enabled (never while toggling inside Settings).
   useEffect(() => {
@@ -80,9 +87,11 @@ export default function App(): React.JSX.Element {
           <ToastProvider>
             <FinanceProvider>
               <LifeProvider>
-                <AuthProvider>
-                  <AppRoot />
-                </AuthProvider>
+                <GroupProvider>
+                  <AuthProvider>
+                    <AppRoot />
+                  </AuthProvider>
+                </GroupProvider>
               </LifeProvider>
             </FinanceProvider>
           </ToastProvider>

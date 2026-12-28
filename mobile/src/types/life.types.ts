@@ -76,6 +76,7 @@ export type GoalItem = BaseRecord & {
 export type DashboardWidgetId =
   | 'todayOverview'
   | 'balanceSummary'
+  | 'groupsSummary'
   | 'weeklyChart'
   | 'budgetProgress'
   | 'recentTransactions'

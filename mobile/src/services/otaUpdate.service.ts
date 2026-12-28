@@ -10,6 +10,7 @@ import {
   DEFAULT_NATIVE_RUNTIME_VERSION,
 } from '../constants/otaConfig';
 import { APP_VERSION } from '../shared/appInfo';
+import { tableStorage } from '../storage/tableStorage';
 import type { OtaManifest } from '../types/life.types';
 
 export type { CheckOtaResult };
@@ -21,6 +22,12 @@ export type NativeOtaStatus = {
   otaVersion: string;
   lastError: string;
 };
+
+export type DownloadUpdateOutcome =
+  | 'ota_staged'
+  | 'installer_launched'
+  | 'permission_required'
+  | 'external_browser';
 
 type NativeTrackifyOta = {
   getStatus(): Promise<{
@@ -38,6 +45,11 @@ type NativeTrackifyOta = {
     channel: string,
     expectedSha256: string,
   ): Promise<string>;
+  downloadAndInstallApk?(
+    apkUrl: string,
+    expectedSha256: string,
+  ): Promise<string>;
+  installDownloadedApk?(): Promise<string>;
   restartApp(): Promise<boolean>;
 };
 
@@ -99,11 +111,53 @@ export async function checkForOtaUpdate(params: {
 export async function downloadAndStageOtaUpdate(params: {
   manifest: OtaManifest;
   onProgress?: (progress: number) => void;
-}): Promise<void> {
-  if (params.manifest.updateKind === 'apk' && params.manifest.apkUrl) {
-    await Linking.openURL(params.manifest.apkUrl);
-    return;
+}): Promise<DownloadUpdateOutcome> {
+  // Always snapshot local tables before staging any app/OTA update so user data is protected.
+  try {
+    await tableStorage.createSafetyBackup(
+      `pre_update_v${params.manifest.otaVersion}`,
+    );
+  } catch {
+    // Best-effort safety snapshot; do not block update delivery.
   }
+
+  if (params.manifest.updateKind === 'apk') {
+    if (!params.manifest.apkUrl) {
+      throw new Error('APK download link is missing for this release.');
+    }
+    if (
+      isNativeOtaSupported() &&
+      nativeOta &&
+      typeof nativeOta.downloadAndInstallApk === 'function'
+    ) {
+      const emitter = new NativeEventEmitter(
+        NativeModules.TrackifyOta as never,
+      );
+      const sub = emitter.addListener(
+        'TrackifyOtaProgress',
+        (event: { progress?: number }) => {
+          if (typeof event?.progress === 'number' && params.onProgress) {
+            params.onProgress(Math.max(0, Math.min(1, event.progress)));
+          }
+        },
+      );
+      try {
+        const outcome = await nativeOta.downloadAndInstallApk(
+          params.manifest.apkUrl,
+          params.manifest.sha256 || '',
+        );
+        params.onProgress?.(1);
+        return outcome === 'permission_required'
+          ? 'permission_required'
+          : 'installer_launched';
+      } finally {
+        sub.remove();
+      }
+    }
+    await Linking.openURL(params.manifest.apkUrl);
+    return 'external_browser';
+  }
+
   if (!isNativeOtaSupported() || !nativeOta) {
     throw new Error('Updates install automatically in the Android app.');
   }
@@ -125,13 +179,23 @@ export async function downloadAndStageOtaUpdate(params: {
       params.manifest.sha256,
     );
     params.onProgress?.(1);
+    return 'ota_staged';
   } finally {
     sub.remove();
   }
 }
 
-export async function applyStagedOtaUpdate(): Promise<void> {
+export async function applyStagedOtaUpdate(
+  manifest?: OtaManifest | null,
+): Promise<void> {
   if (!isNativeOtaSupported() || !nativeOta) {
+    return;
+  }
+  if (
+    manifest?.updateKind === 'apk' &&
+    typeof nativeOta.installDownloadedApk === 'function'
+  ) {
+    await nativeOta.installDownloadedApk();
     return;
   }
   await nativeOta.restartApp();

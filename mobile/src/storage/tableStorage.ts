@@ -11,6 +11,7 @@ type NativeTrackifyDatabase = {
   readTable(tableName: string): Promise<string | null>;
   writeTable(tableName: string, jsonPayload: string): Promise<boolean>;
   removeTable(tableName: string): Promise<boolean>;
+  createSafetyBackup?(reason: string): Promise<boolean>;
   getStorageStats(): Promise<{
     totalBytes: number;
     tableCount: number;
@@ -80,5 +81,33 @@ export const tableStorage = {
       tableCount: tableKeys.length,
       engine: 'AsyncStorage',
     };
+  },
+
+  async createSafetyBackup(reason: string): Promise<boolean> {
+    if (
+      hasNativeTableStore() &&
+      nativeDb &&
+      typeof nativeDb.createSafetyBackup === 'function'
+    ) {
+      return nativeDb.createSafetyBackup(reason);
+    }
+    const keys = await AsyncStorage.getAllKeys();
+    const tableKeys = keys.filter(k => k.startsWith(FALLBACK_PREFIX));
+    const snapshot: Record<string, string> = {};
+    for (const key of tableKeys) {
+      const value = await AsyncStorage.getItem(key);
+      if (value) {
+        snapshot[key.slice(FALLBACK_PREFIX.length)] = value;
+      }
+    }
+    await AsyncStorage.setItem(
+      'trackify.db.safetySnapshot.v1',
+      JSON.stringify({
+        reason,
+        createdAtUtc: new Date().toISOString(),
+        tables: snapshot,
+      }),
+    );
+    return true;
   },
 };

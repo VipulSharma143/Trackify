@@ -9,6 +9,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { InputField } from '../components/common/InputField';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { useFinance } from '../context/FinanceContext';
+import { useGroups } from '../context/GroupContext';
 import { useLife } from '../context/LifeContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -56,6 +57,7 @@ export function BackupScreen({ navigation }: Props): React.JSX.Element {
     restoreTrashRecord,
     purgeTrashRecord,
   } = useLife();
+  const { refreshGroupsData } = useGroups();
   const { showToast } = useToast();
 
   const [exportOutput, setExportOutput] = useState('');
@@ -117,7 +119,11 @@ export function BackupScreen({ navigation }: Props): React.JSX.Element {
       bundle: analysis.bundle,
       strategy,
     });
-    await Promise.all([reloadDatabase(), refreshLifeData()]);
+    await Promise.all([
+      reloadDatabase(),
+      refreshLifeData(),
+      refreshGroupsData(),
+    ]);
     setAnalysis(null);
     setImportInput('');
     showToast({

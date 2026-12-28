@@ -23,6 +23,14 @@ export type RootStackParamList = {
   Diagnostics: undefined;
   About: undefined;
   GroupRoadmap: undefined;
+  Groups: undefined;
+  GroupDetail: {
+    groupId: string;
+  };
+  GroupExpenseForm: {
+    groupId: string;
+    expenseId?: string;
+  };
   Tasks: undefined;
   Habits: undefined;
   Calendar: undefined;

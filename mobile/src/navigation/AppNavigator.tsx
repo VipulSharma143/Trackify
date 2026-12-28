@@ -18,7 +18,10 @@ import { CustomizationStudioScreen } from '../screens/CustomizationStudioScreen'
 import { DiagnosticsScreen } from '../screens/DiagnosticsScreen';
 import { GlobalSearchScreen } from '../screens/GlobalSearchScreen';
 import { GoalsScreen } from '../screens/GoalsScreen';
+import { GroupDetailScreen } from '../screens/GroupDetailScreen';
+import { GroupExpenseFormScreen } from '../screens/GroupExpenseFormScreen';
 import { GroupRoadmapScreen } from '../screens/GroupRoadmapScreen';
+import { GroupsScreen } from '../screens/GroupsScreen';
 import { HabitsScreen } from '../screens/HabitsScreen';
 import { MainTabsScreen } from '../screens/MainTabsScreen';
 import { NotesScreen } from '../screens/NotesScreen';
@@ -117,6 +120,13 @@ export function AppNavigator(): React.JSX.Element {
         <Stack.Screen name="Diagnostics" component={DiagnosticsScreen} />
         <Stack.Screen name="About" component={AboutScreen} />
         <Stack.Screen name="GroupRoadmap" component={GroupRoadmapScreen} />
+        <Stack.Screen name="Groups" component={GroupsScreen} />
+        <Stack.Screen name="GroupDetail" component={GroupDetailScreen} />
+        <Stack.Screen
+          name="GroupExpenseForm"
+          component={GroupExpenseFormScreen}
+          options={{ presentation: 'modal' }}
+        />
         <Stack.Screen name="Tasks" component={TasksScreen} />
         <Stack.Screen name="Habits" component={HabitsScreen} />
         <Stack.Screen name="Calendar" component={CalendarScreen} />

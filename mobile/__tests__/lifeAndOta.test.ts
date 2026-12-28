@@ -216,14 +216,76 @@ test('tasks, habits streak calculation, goals progress, and global search comput
   expect(prod.highestHabitStreak).toBe(3);
 });
 
-test('backup export/validate/restore detects duplicates without overwriting', async () => {
+test('backup export/validate/restore detects duplicates without overwriting and preserves groups', async () => {
   await initializeDatabase();
   const tx1 = makeTx('tx_keep', 'Metro Card', 300);
   await dbCollection.saveTransactions([tx1]);
+  await dbCollection.saveGroupStore({
+    groups: [
+      {
+        id: 'grp_trip',
+        name: 'Goa Trip',
+        description: 'Weekend',
+        imageUri: null,
+        currency: 'INR',
+        members: [
+          {
+            id: 'mem_a',
+            displayName: 'You',
+            emailOrHandle: null,
+            avatarColor: '#0D9488',
+            isCurrentUser: true,
+            joinedAtUtc: NOW_ISO,
+          },
+          {
+            id: 'mem_b',
+            displayName: 'B',
+            emailOrHandle: null,
+            avatarColor: '#2563EB',
+            isCurrentUser: false,
+            joinedAtUtc: NOW_ISO,
+          },
+        ],
+        createdAtUtc: NOW_ISO,
+        updatedAtUtc: NOW_ISO,
+        deletedAtUtc: null,
+        syncStatus: 'local',
+      },
+    ],
+    groupExpenses: [
+      {
+        id: 'gexp_1',
+        groupId: 'grp_trip',
+        title: 'Dinner',
+        totalAmount: 1000,
+        paidByMemberId: 'mem_a',
+        participants: ['mem_a', 'mem_b'],
+        splitMethod: 'equal',
+        shares: [
+          { memberId: 'mem_a', amountOwed: 500, isSettled: true },
+          { memberId: 'mem_b', amountOwed: 500, isSettled: false },
+        ],
+        occurredAtIso: NOW_ISO,
+        categoryId: 'cat_exp_food',
+        description: '',
+        notes: '',
+        location: '',
+        tags: [],
+        attachments: [],
+        context: { whereMade: '', whyMade: '', whatPurchased: '' },
+        createdAtUtc: NOW_ISO,
+        updatedAtUtc: NOW_ISO,
+        deletedAtUtc: null,
+        syncStatus: 'local',
+      },
+    ],
+    settlements: [],
+  });
   const snap = await initializeDatabase();
 
   const json = buildFullBackupBundle(snap);
   expect(json).not.toContain('appLockPinHash');
+  expect(json).toContain('Goa Trip');
 
   const csv = buildFinancialCsvExport({
     transactions: [makeTx('tx_csv', 'Tea, Bun', 50)],
@@ -232,7 +294,10 @@ test('backup export/validate/restore detects duplicates without overwriting', as
   });
   expect(csv).toContain('"Tea, Bun"');
 
-  const parsedIncoming = JSON.parse(json) as { transactions: Transaction[] };
+  const parsedIncoming = JSON.parse(json) as {
+    transactions: Transaction[];
+    groupStore?: { groups: Array<{ id: string }> };
+  };
   parsedIncoming.transactions.push(makeTx('tx_new', 'Bookstore', 420));
 
   const validation = validateAndAnalyzeBackup(
@@ -243,13 +308,16 @@ test('backup export/validate/restore detects duplicates without overwriting', as
   if (validation.valid) {
     expect(validation.report.countsByTable.transactions.duplicates).toBe(1);
     expect(validation.report.countsByTable.transactions.fresh).toBe(1);
+    expect(validation.report.countsByTable.groups.duplicates).toBe(1);
 
     const restored = await applyBackupRestore({
       bundle: validation.bundle,
       strategy: 'skip_duplicates',
     });
     expect(restored.importedCount).toBe(1);
-    expect(restored.skippedCount).toBe(1);
+    expect(restored.skippedCount).toBe(3);
+    expect(restored.snapshot.groupStore.groups).toHaveLength(1);
+    expect(restored.snapshot.groupStore.groupExpenses).toHaveLength(1);
   }
 });
 

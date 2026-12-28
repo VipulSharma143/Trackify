@@ -8,6 +8,7 @@ import { EmptyState } from '../components/common/EmptyState';
 import { SearchBar } from '../components/common/SearchBar';
 import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { useFinance } from '../context/FinanceContext';
+import { useGroups } from '../context/GroupContext';
 import { useLife } from '../context/LifeContext';
 import {
   type GlobalSearchEntity,
@@ -21,6 +22,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'GlobalSearch'>;
 
 const ENTITY_ICON: Record<GlobalSearchEntity, AppIconName> = {
   transaction: 'transactions',
+  group: 'users',
   task: 'tasks',
   habit: 'habits',
   note: 'notes',
@@ -32,6 +34,7 @@ const ENTITY_FILTERS: Array<{ id: GlobalSearchEntity | 'all'; label: string }> =
   [
     { id: 'all', label: 'All' },
     { id: 'transaction', label: 'Finance' },
+    { id: 'group', label: 'Groups' },
     { id: 'task', label: 'Tasks' },
     { id: 'habit', label: 'Habits' },
     { id: 'note', label: 'Notes' },
@@ -42,6 +45,7 @@ const ENTITY_FILTERS: Array<{ id: GlobalSearchEntity | 'all'; label: string }> =
 export function GlobalSearchScreen({ navigation }: Props): React.JSX.Element {
   const { colors, radius, spacing, typography } = useTheme();
   const { transactions, categories, preferences } = useFinance();
+  const { groups, groupExpenses } = useGroups();
   const { tasks, habits, notes, goals, events } = useLife();
 
   const [query, setQuery] = useState('');
@@ -53,6 +57,8 @@ export function GlobalSearchScreen({ navigation }: Props): React.JSX.Element {
     const raw = runGlobalSearch({
       query,
       transactions,
+      groups,
+      groupExpenses,
       tasks,
       habits,
       notes,
@@ -68,6 +74,8 @@ export function GlobalSearchScreen({ navigation }: Props): React.JSX.Element {
     entityFilter,
     events,
     goals,
+    groupExpenses,
+    groups,
     habits,
     notes,
     query,
@@ -78,6 +86,8 @@ export function GlobalSearchScreen({ navigation }: Props): React.JSX.Element {
   const handleOpenResult = (entity: GlobalSearchEntity, id: string) => {
     if (entity === 'transaction') {
       navigation.navigate('TransactionDetail', { transactionId: id });
+    } else if (entity === 'group') {
+      navigation.navigate('GroupDetail', { groupId: id });
     } else if (entity === 'task') {
       navigation.navigate('Tasks');
     } else if (entity === 'habit') {
@@ -95,7 +105,7 @@ export function GlobalSearchScreen({ navigation }: Props): React.JSX.Element {
     <ScreenContainer>
       <AppHeader
         title="Global Search"
-        subtitle="Transactions, tasks, habits, notes, goals & events"
+        subtitle="Transactions, groups, tasks, habits, notes, goals & events"
         showBack
         onBack={() => navigation.goBack()}
       />

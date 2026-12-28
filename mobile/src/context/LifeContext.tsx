@@ -18,7 +18,9 @@ import {
   confirmBootSuccess,
   downloadAndStageOtaUpdate,
   getNativeOtaStatus,
+  isNativeOtaSupported,
 } from '../services/otaUpdate.service';
+import type { OtaManifest } from '../types/life.types';
 import { APP_VERSION } from '../shared/appInfo';
 import {
   dbCollection,
@@ -178,6 +180,8 @@ export function LifeProvider({ children }: PropsWithChildren) {
 
   const startupCheckedRef = useRef(false);
   const checkingRef = useRef(false);
+  const stagedVersionRef = useRef<string | null>(null);
+  const autoAttemptedVersionRef = useRef<string | null>(null);
 
   const refreshLifeData = useCallback(async () => {
     const [snap, deleted] = await Promise.all([
@@ -206,7 +210,7 @@ export function LifeProvider({ children }: PropsWithChildren) {
         nativeRuntimeVersion:
           nativeStatus.nativeRuntimeVersion || DEFAULT_NATIVE_RUNTIME_VERSION,
         installedOtaVersion: nativeStatus.otaVersion || null,
-        errorMessage: null,
+        errorMessage: nativeStatus.lastError || null,
       }));
       setIsReady(true);
     })();
@@ -215,13 +219,76 @@ export function LifeProvider({ children }: PropsWithChildren) {
     };
   }, [refreshLifeData]);
 
+  const stageManifestUpdate = useCallback(
+    async (manifest: OtaManifest, silent = false) => {
+      setOtaState(prev => ({
+        ...prev,
+        availableManifest: manifest,
+        status: 'downloading',
+        downloadProgress: 0,
+        errorMessage: null,
+      }));
+      try {
+        const outcome = await downloadAndStageOtaUpdate({
+          manifest,
+          onProgress: progress =>
+            setOtaState(prev => ({ ...prev, downloadProgress: progress })),
+        });
+        if (outcome === 'ota_staged') {
+          stagedVersionRef.current = manifest.otaVersion;
+          setOtaState(prev => ({
+            ...prev,
+            availableManifest: manifest,
+            status: 'ready',
+            downloadProgress: 1,
+            errorMessage: null,
+          }));
+        } else if (outcome === 'permission_required') {
+          stagedVersionRef.current = manifest.otaVersion;
+          setOtaState(prev => ({
+            ...prev,
+            availableManifest: manifest,
+            status: 'ready',
+            downloadProgress: 1,
+            errorMessage:
+              'Allow "Install unknown apps" for Avora, then tap Install Update below.',
+          }));
+        } else {
+          setOtaState(prev => ({
+            ...prev,
+            availableManifest: manifest,
+            status: 'available',
+            downloadProgress: 0,
+            errorMessage: null,
+          }));
+        }
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Could not download update. Please try again.';
+        setOtaState(prev => ({
+          ...prev,
+          availableManifest: manifest,
+          status: silent ? 'available' : 'error',
+          downloadProgress: 0,
+          errorMessage: silent ? null : msg,
+        }));
+      }
+    },
+    [],
+  );
+
   const checkOtaUpdates = useCallback(
     async (silent = false) => {
       if (checkingRef.current) return;
       checkingRef.current = true;
       setOtaState(prev => ({
         ...prev,
-        status: silent && prev.status === 'ready' ? 'ready' : 'checking',
+        status:
+          stagedVersionRef.current && prev.status === 'ready'
+            ? 'ready'
+            : 'checking',
         errorMessage: null,
       }));
       try {
@@ -230,6 +297,22 @@ export function LifeProvider({ children }: PropsWithChildren) {
           nativeRuntimeVersion: otaState.nativeRuntimeVersion,
           installedOtaVersion: otaState.installedOtaVersion,
         });
+        const stagedVer = stagedVersionRef.current;
+        if (
+          res.isUpdateAvailable &&
+          res.manifest &&
+          stagedVer === res.manifest.otaVersion
+        ) {
+          setOtaState(prev => ({
+            ...prev,
+            lastCheckedAtUtc: new Date().toISOString(),
+            availableManifest: res.manifest,
+            status: 'ready',
+            downloadProgress: 1,
+          }));
+          return;
+        }
+
         setOtaState(prev => ({
           ...prev,
           lastCheckedAtUtc: new Date().toISOString(),
@@ -237,6 +320,18 @@ export function LifeProvider({ children }: PropsWithChildren) {
           status: res.isUpdateAvailable ? 'available' : 'up_to_date',
           errorMessage: null,
         }));
+
+        // Automatically download & verify compatible OTA updates in the background
+        // so users who haven't manually updated stay current seamlessly without losing data.
+        if (
+          res.isUpdateAvailable &&
+          res.manifest?.updateKind === 'ota' &&
+          isNativeOtaSupported() &&
+          autoAttemptedVersionRef.current !== res.manifest.otaVersion
+        ) {
+          autoAttemptedVersionRef.current = res.manifest.otaVersion;
+          await stageManifestUpdate(res.manifest, silent);
+        }
       } catch (err) {
         const msg =
           err instanceof Error
@@ -256,6 +351,7 @@ export function LifeProvider({ children }: PropsWithChildren) {
       otaState.currentVersion,
       otaState.installedOtaVersion,
       otaState.nativeRuntimeVersion,
+      stageManifestUpdate,
     ],
   );
 
@@ -282,61 +378,21 @@ export function LifeProvider({ children }: PropsWithChildren) {
   const downloadOtaUpdate = useCallback(async () => {
     const manifest = otaState.availableManifest;
     if (!manifest) return;
-    if (manifest.updateKind === 'apk') {
-      try {
-        await downloadAndStageOtaUpdate({ manifest });
-      } catch (err) {
-        const msg =
-          err instanceof Error ? err.message : 'Unable to open APK download.';
-        setOtaState(prev => ({ ...prev, status: 'error', errorMessage: msg }));
-      }
+    if (otaState.status === 'downloading') {
       return;
     }
     if (
-      otaState.status === 'downloading' ||
-      (otaState.installedOtaVersion === manifest.otaVersion &&
-        otaState.status === 'ready')
+      stagedVersionRef.current === manifest.otaVersion &&
+      otaState.status === 'ready'
     ) {
       return;
     }
-    setOtaState(prev => ({
-      ...prev,
-      status: 'downloading',
-      downloadProgress: 0,
-      errorMessage: null,
-    }));
-    try {
-      await downloadAndStageOtaUpdate({
-        manifest,
-        onProgress: progress =>
-          setOtaState(prev => ({ ...prev, downloadProgress: progress })),
-      });
-      setOtaState(prev => ({
-        ...prev,
-        status: 'ready',
-        downloadProgress: 1,
-        installedOtaVersion: manifest.otaVersion,
-      }));
-    } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Could not download update. Please try again later.';
-      setOtaState(prev => ({
-        ...prev,
-        status: 'error',
-        errorMessage: msg,
-      }));
-    }
-  }, [
-    otaState.availableManifest,
-    otaState.installedOtaVersion,
-    otaState.status,
-  ]);
+    await stageManifestUpdate(manifest, false);
+  }, [otaState.availableManifest, otaState.status, stageManifestUpdate]);
 
   const applyOtaUpdate = useCallback(async () => {
-    await applyStagedOtaUpdate();
-  }, []);
+    await applyStagedOtaUpdate(otaState.availableManifest);
+  }, [otaState.availableManifest]);
 
   // Tasks CRUD
   const addTask = useCallback(

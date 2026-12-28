@@ -60,6 +60,17 @@ export const WIDGET_REGISTRY: Record<DashboardWidgetId, WidgetDefinition> = {
       { id: 'progressBar', label: 'Savings Rate Gauge' },
     ],
   },
+  groupsSummary: {
+    id: 'groupsSummary',
+    label: 'Groups & Split Bills',
+    description: 'Active shared groups, balances & split settlements',
+    supportedSizes: ['compact', 'standard', 'expanded'],
+    supportedLayouts: ['card', 'accented', 'minimal'],
+    elements: [
+      { id: 'subtitle', label: 'Group Summary' },
+      { id: 'badges', label: 'Active Balance Pill' },
+    ],
+  },
   quickActions: {
     id: 'quickActions',
     label: 'Life Hub Shortcuts',
@@ -171,7 +182,7 @@ export function normalizeDashboardWidgets(
   ).map((id, idx) => ({
     id,
     label: WIDGET_REGISTRY[id].label,
-    visible: id === 'netWorthSnapshot',
+    visible: id === 'netWorthSnapshot' || id === 'groupsSummary',
     order: filtered.length + idx,
   }));
 

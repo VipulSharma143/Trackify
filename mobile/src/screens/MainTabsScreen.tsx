@@ -85,6 +85,7 @@ export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
     (target: QuickAddTarget) => {
       if (target === 'expense') openAddTransaction('expense');
       else if (target === 'income') openAddTransaction('income');
+      else if (target === 'group') navigation.navigate('Groups');
       else if (target === 'task') navigation.navigate('Tasks');
       else if (target === 'habit') navigation.navigate('Habits');
       else if (target === 'event') navigation.navigate('Calendar');
@@ -125,6 +126,7 @@ export function MainTabsScreen({ navigation }: Props): React.JSX.Element {
             onNavigateTab={setActiveTab}
             onOpenReminders={() => navigation.navigate('Reminders')}
             onOpenSettings={openSettings}
+            onOpenGroups={() => navigation.navigate('Groups')}
             onOpenTasks={() => navigation.navigate('Tasks')}
             onOpenHabits={() => navigation.navigate('Habits')}
             onOpenCalendar={() => navigation.navigate('Calendar')}

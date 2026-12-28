@@ -26,6 +26,7 @@ import { ScreenContainer } from '../components/layout/ScreenContainer';
 import { WidgetFrame } from '../components/widgets/WidgetFrame';
 import { useAuth } from '../context/AuthContext';
 import { useFinance } from '../context/FinanceContext';
+import { useGroups } from '../context/GroupContext';
 import { useLife } from '../context/LifeContext';
 import { useToast } from '../context/ToastContext';
 import {
@@ -62,6 +63,7 @@ type DashboardScreenProps = {
   onNavigateTab: (tab: 'Transactions' | 'Analytics' | 'Budgets') => void;
   onOpenReminders: () => void;
   onOpenSettings: () => void;
+  onOpenGroups: () => void;
   onOpenTasks: () => void;
   onOpenHabits: () => void;
   onOpenCalendar: () => void;
@@ -86,6 +88,7 @@ export function DashboardScreen({
   onNavigateTab,
   onOpenReminders,
   onOpenSettings,
+  onOpenGroups,
   onOpenTasks,
   onOpenHabits,
   onOpenCalendar,
@@ -118,6 +121,7 @@ export function DashboardScreen({
     toggleTaskStatus,
     toggleHabitDate,
   } = useLife();
+  const { groups, getGroupMetrics } = useGroups();
   const { showToast } = useToast();
 
   const [timeframe, setTimeframe] = useState<TimeframeView>('monthly');
@@ -233,6 +237,18 @@ export function DashboardScreen({
     tasksSummary.overdueCount +
     (otaState.status === 'available' || otaState.status === 'ready' ? 1 : 0);
 
+  const { groupOwedToYou, groupYouOwe } = useMemo(() => {
+    let toYou = 0;
+    let youOwe = 0;
+    for (const g of groups) {
+      const { currentUserNetBalance } = getGroupMetrics(g.id);
+      if (currentUserNetBalance > 0.009) toYou += currentUserNetBalance;
+      else if (currentUserNetBalance < -0.009)
+        youOwe += Math.abs(currentUserNetBalance);
+    }
+    return { groupOwedToYou: toYou, groupYouOwe: youOwe };
+  }, [getGroupMetrics, groups]);
+
   const quickModuleButtons: Array<{
     label: string;
     icon: AppIconName;
@@ -240,6 +256,13 @@ export function DashboardScreen({
     onPress: () => void;
     badge?: string;
   }> = [
+    {
+      label: 'Groups',
+      icon: 'users',
+      tint: colors.primary,
+      onPress: onOpenGroups,
+      badge: groups.length > 0 ? String(groups.length) : undefined,
+    },
     {
       label: 'Tasks',
       icon: 'tasks',
@@ -278,13 +301,6 @@ export function DashboardScreen({
       tint: colors.income,
       onPress: onOpenGoals,
       badge: goals.length > 0 ? String(goals.length) : undefined,
-    },
-    {
-      label: 'Alerts',
-      icon: 'bell',
-      tint: totalAlertsCount > 0 ? colors.danger : colors.textSecondary,
-      onPress: onOpenReminders,
-      badge: totalAlertsCount > 0 ? String(totalAlertsCount) : undefined,
     },
   ];
 
@@ -369,6 +385,50 @@ export function DashboardScreen({
                 />
               </View>
             ) : null}
+          </AppCard>
+        );
+      }
+      case 'groupsSummary': {
+        const net = groupOwedToYou - groupYouOwe;
+        const netLabel =
+          groups.length === 0
+            ? 'No groups yet'
+            : net > 0.009
+            ? `You get back ${formatCurrency(net, preferences.currency)}`
+            : net < -0.009
+            ? `You owe ${formatCurrency(Math.abs(net), preferences.currency)}`
+            : 'All groups settled';
+        const netTint =
+          net > 0.009
+            ? colors.income
+            : net < -0.009
+            ? colors.danger
+            : widgetAccent;
+        return (
+          <AppCard
+            title="GROUPS & SPLIT BILLS"
+            subtitle={
+              isElementVisible(appearance, 'subtitle')
+                ? `${groups.length} active group${
+                    groups.length === 1 ? '' : 's'
+                  }`
+                : undefined
+            }
+            showDot
+            accentTint={widgetAccent}
+            rightSlot={renderCardLink('GROUPS', onOpenGroups)}
+            onPress={onOpenGroups}
+          >
+            <View style={styles.catTop}>
+              <Text style={[typography.amountCard, { color: netTint }]}>
+                {netLabel}
+              </Text>
+              {groups.length > 0 && isElementVisible(appearance, 'badges') ? (
+                <Text style={[typography.micro, { color: colors.textMuted }]}>
+                  TAP TO MANAGE
+                </Text>
+              ) : null}
+            </View>
           </AppCard>
         );
       }

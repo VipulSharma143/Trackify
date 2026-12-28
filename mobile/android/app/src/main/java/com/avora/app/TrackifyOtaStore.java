@@ -1,15 +1,19 @@
 package com.avora.app;
 
 import android.content.Context;
+import android.os.Build;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import org.json.JSONObject;
 
 /**
- * Manages OTA JS bundle files and crash-safe rollback metadata under filesDir/trackify_outta.
+ * Manages OTA JS bundle files and crash-safe rollback metadata under filesDir/trackify_ota.
  */
 public final class TrackifyOtaStore {
   public static final String OTA_DIR = "trackify_ota";
@@ -39,6 +43,60 @@ public final class TrackifyOtaStore {
     return new File(new File(getRootDir(context), "staging"), BUNDLE_NAME);
   }
 
+  public static File getStagingPartialBundle(Context context) {
+    return new File(new File(getRootDir(context), "staging"), BUNDLE_NAME + ".part");
+  }
+
+  public static void cleanupPartialDownloads(Context context) {
+    File partial = getStagingPartialBundle(context);
+    if (partial.exists()) {
+      //noinspection ResultOfMethodCallIgnored
+      partial.delete();
+    }
+  }
+
+  public static boolean moveFileSafe(File src, File dst) {
+    File parent = dst.getParentFile();
+    if (parent != null && !parent.exists()) {
+      //noinspection ResultOfMethodCallIgnored
+      parent.mkdirs();
+    }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      try {
+        Files.move(
+            src.toPath(),
+            dst.toPath(),
+            StandardCopyOption.REPLACE_EXISTING,
+            StandardCopyOption.ATOMIC_MOVE);
+        return true;
+      } catch (IOException ignored) {
+        try {
+          Files.move(src.toPath(), dst.toPath(), StandardCopyOption.REPLACE_EXISTING);
+          return true;
+        } catch (IOException ignoredFallback) {
+          // Fall through to stream copy below.
+        }
+      }
+    }
+    if (src.renameTo(dst)) {
+      return true;
+    }
+    try (FileInputStream fis = new FileInputStream(src);
+         FileOutputStream fos = new FileOutputStream(dst, false)) {
+      byte[] buf = new byte[16384];
+      int read;
+      while ((read = fis.read(buf)) != -1) {
+        fos.write(buf, 0, read);
+      }
+      fos.getFD().sync();
+      //noinspection ResultOfMethodCallIgnored
+      src.delete();
+      return true;
+    } catch (Exception ignored) {
+      return false;
+    }
+  }
+
   public static JSONObject readMetadata(Context context) {
     File meta = new File(getRootDir(context), META_FILE);
     if (!meta.exists()) {
@@ -59,42 +117,61 @@ public final class TrackifyOtaStore {
 
   public static void writeMetadata(Context context, JSONObject json) {
     File meta = new File(getRootDir(context), META_FILE);
-    try (FileOutputStream fos = new FileOutputStream(meta, false)) {
+    File tmp = new File(getRootDir(context), META_FILE + ".tmp");
+    try (FileOutputStream fos = new FileOutputStream(tmp, false)) {
       fos.write(json.toString().getBytes(StandardCharsets.UTF_8));
       fos.getFD().sync();
     } catch (Exception ignored) {
-      // Metadata write failure falls back safely to factory bundle on next boot.
+      return;
     }
+    moveFileSafe(tmp, meta);
   }
 
   /**
    * Resolves an active, binary-compatible OTA bundle path for MainApplication.
-   * Ignores OTA bundles staged for an older APK buildCode or incompatible native runtime.
-   * Automatically rolls back if the previous OTA boot did not confirm healthy startup.
+   * Cleans up outdated OTA bundles after an APK upgrade and rolls back on boot crash.
    */
   public static String resolveActiveBundlePath(
       Context context,
       String nativeAppVersion,
       String runtimeVersion,
       int nativeBuildCode) {
+    cleanupPartialDownloads(context);
     File current = getCurrentBundle(context);
-    if (!current.exists()) {
+    if (!current.exists() || current.length() == 0) {
       return null;
     }
 
     JSONObject meta = readMetadata(context);
     int stagedForBuild = meta.optInt("apkVersionCode", 0);
-    if (stagedForBuild > 0 && nativeBuildCode > stagedForBuild) {
-      // A newer native APK was installed; do not override it with an older OTA bundle.
-      return null;
-    }
-
     String targetRuntime = meta.optString("nativeRuntimeVersion", "");
     String targetNative = meta.optString("nativeAppVersion", "");
     boolean runtimeCompatible = !targetRuntime.isEmpty()
         ? targetRuntime.equals(runtimeVersion)
         : targetNative.equals(nativeAppVersion);
-    if (!runtimeCompatible) {
+
+    if ((stagedForBuild > 0 && nativeBuildCode > stagedForBuild) || !runtimeCompatible) {
+      // A newer native APK was installed; retire the older APK's OTA bundle cleanly.
+      //noinspection ResultOfMethodCallIgnored
+      current.delete();
+      File previous = getPreviousBundle(context);
+      if (previous.exists()) {
+        //noinspection ResultOfMethodCallIgnored
+        previous.delete();
+      }
+      meta.remove("otaVersion");
+      meta.remove("previousOtaVersion");
+      meta.remove("sha256");
+      meta.remove("lastError");
+      meta.remove("installedAtUtc");
+      try {
+        meta.put("pendingBootConfirm", false);
+        meta.put("crashCount", 0);
+        meta.put("apkVersionCode", nativeBuildCode);
+      } catch (Exception ignored) {
+        // Safe ignore
+      }
+      writeMetadata(context, meta);
       return null;
     }
 
@@ -104,13 +181,14 @@ public final class TrackifyOtaStore {
       try {
         int crashes = meta.optInt("crashCount", 0) + 1;
         meta.put("crashCount", crashes);
-        meta.put("lastError", "Auto-rolled back after unconfirmed OTA startup.");
+        meta.put("lastError", "Recovered safely to previous version after update startup issue.");
       } catch (Exception ignored) {
         // Ignore JSON metadata formatting failures during emergency rollback.
       }
       rollbackInternal(context, meta);
-      return getCurrentBundle(context).exists()
-          ? getCurrentBundle(context).getAbsolutePath()
+      File rolledBack = getCurrentBundle(context);
+      return rolledBack.exists() && rolledBack.length() > 0
+          ? rolledBack.getAbsolutePath()
           : null;
     }
 
@@ -131,13 +209,8 @@ public final class TrackifyOtaStore {
       current.delete();
     }
     boolean restoredPrevious = false;
-    if (previous.exists()) {
-      File currentDir = current.getParentFile();
-      if (currentDir != null && !currentDir.exists()) {
-        //noinspection ResultOfMethodCallIgnored
-        currentDir.mkdirs();
-      }
-      restoredPrevious = previous.renameTo(current);
+    if (previous.exists() && previous.length() > 0) {
+      restoredPrevious = moveFileSafe(previous, current);
     }
     try {
       meta.put("pendingBootConfirm", false);

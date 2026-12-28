@@ -1,6 +1,7 @@
 import type {
   Budget,
   Category,
+  CurrencyCode,
   PaymentMethod,
   RecurringRule,
   ReminderItem,
@@ -27,7 +28,10 @@ import {
 import { storageDriver } from './storageDriver';
 import { tableStorage, type TableStorageStats } from './tableStorage';
 
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
+
+const META_MIRROR_TABLE = 'db_meta';
+const PREFS_MIRROR_TABLE = 'preferences_mirror';
 
 export const STORAGE_KEYS = {
   meta: 'trackify.db.meta.v1',
@@ -117,6 +121,56 @@ function safeParseJson<T>(raw: string | null, fallback: T): T {
   }
 }
 
+export function normalizeGroupStoreSnapshot(raw: unknown): GroupStoreSnapshot {
+  if (!raw || typeof raw !== 'object') {
+    return { groups: [], groupExpenses: [], settlements: [] };
+  }
+  const obj = raw as Partial<GroupStoreSnapshot>;
+  const groups = Array.isArray(obj.groups)
+    ? obj.groups.map(g => ({
+        ...g,
+        description: g.description ?? '',
+        imageUri: g.imageUri ?? null,
+        currency: (g.currency as CurrencyCode) || 'INR',
+        members: Array.isArray(g.members)
+          ? g.members.map(m => ({
+              ...m,
+              emailOrHandle: m.emailOrHandle ?? null,
+              avatarColor: m.avatarColor || '#0D9488',
+              isCurrentUser: Boolean(m.isCurrentUser),
+            }))
+          : [],
+        deletedAtUtc: g.deletedAtUtc ?? null,
+        syncStatus: g.syncStatus ?? 'local',
+      }))
+    : [];
+  const groupExpenses = Array.isArray(obj.groupExpenses)
+    ? obj.groupExpenses.map(e => ({
+        ...e,
+        participants: Array.isArray(e.participants) ? e.participants : [],
+        shares: Array.isArray(e.shares) ? e.shares : [],
+        description: e.description ?? '',
+        notes: e.notes ?? '',
+        location: e.location ?? '',
+        tags: Array.isArray(e.tags) ? e.tags : [],
+        attachments: Array.isArray(e.attachments) ? e.attachments : [],
+        context: e.context ?? { whereMade: '', whyMade: '', whatPurchased: '' },
+        deletedAtUtc: e.deletedAtUtc ?? null,
+        syncStatus: e.syncStatus ?? 'local',
+      }))
+    : [];
+  const settlements = Array.isArray(obj.settlements)
+    ? obj.settlements.map(s => ({
+        ...s,
+        notes: s.notes ?? '',
+        deletedAtUtc: s.deletedAtUtc ?? null,
+        syncStatus: s.syncStatus ?? 'local',
+      }))
+    : [];
+
+  return { groups, groupExpenses, settlements };
+}
+
 async function readPrefCollection<T>(key: string, fallback: T): Promise<T> {
   const raw = await storageDriver.getItem(key);
   return safeParseJson<T>(raw, fallback);
@@ -124,6 +178,23 @@ async function readPrefCollection<T>(key: string, fallback: T): Promise<T> {
 
 async function writePrefCollection<T>(key: string, data: T): Promise<void> {
   await storageDriver.setItem(key, JSON.stringify(data));
+}
+
+async function readMirroredMeta(): Promise<DbMeta | null> {
+  const raw = await tableStorage.readTable(META_MIRROR_TABLE);
+  return safeParseJson<DbMeta | null>(raw, null);
+}
+
+async function persistMetaAndPreferences(
+  meta: DbMeta,
+  preferences: UserPreferences,
+): Promise<void> {
+  await Promise.all([
+    writePrefCollection(STORAGE_KEYS.meta, meta),
+    writePrefCollection(STORAGE_KEYS.preferences, preferences),
+    tableStorage.writeTable(META_MIRROR_TABLE, JSON.stringify(meta)),
+    tableStorage.writeTable(PREFS_MIRROR_TABLE, JSON.stringify(preferences)),
+  ]);
 }
 
 async function readTableCollection<T>(
@@ -264,23 +335,102 @@ function mergeDashboardWidgets(
   const merged = DEFAULT_DASHBOARD_WIDGETS.map(def => {
     const existing = byId.get(def.id);
     return existing
-      ? { ...def, visible: Boolean(existing.visible), order: existing.order }
+      ? {
+          ...def,
+          visible: Boolean(existing.visible),
+          order: existing.order,
+          ...(existing.appearance ? { appearance: existing.appearance } : {}),
+        }
       : { ...def };
   });
   return merged.sort((a, b) => a.order - b.order);
 }
 
+async function detectExistingDataOnMissingMeta(
+  now: string,
+): Promise<DbMeta | null> {
+  const mirroredMeta = await readMirroredMeta();
+  if (mirroredMeta && typeof mirroredMeta.schemaVersion === 'number') {
+    return mirroredMeta;
+  }
+
+  // Probe tableStorage (atomic JSON files / IndexedDB) and legacy AsyncStorage keys
+  // so missing meta NEVER wipes existing user data on app upgrades or storage hiccups.
+  const [
+    tableTxs,
+    tableBudgets,
+    tableGroups,
+    tableTasks,
+    tableHabits,
+    tableNotes,
+    tableGoals,
+    tableEvents,
+    legacyTxs,
+    legacyPrefs,
+  ] = await Promise.all([
+    tableStorage.readTable(TABLE_NAMES.transactions),
+    tableStorage.readTable(TABLE_NAMES.budgets),
+    tableStorage.readTable(TABLE_NAMES.groups),
+    tableStorage.readTable(TABLE_NAMES.tasks),
+    tableStorage.readTable(TABLE_NAMES.habits),
+    tableStorage.readTable(TABLE_NAMES.notes),
+    tableStorage.readTable(TABLE_NAMES.goals),
+    tableStorage.readTable(TABLE_NAMES.events),
+    storageDriver.getItem(STORAGE_KEYS.transactions),
+    storageDriver.getItem(STORAGE_KEYS.preferences),
+  ]);
+
+  const hasNonEmptyArrayJson = (raw: string | null): boolean => {
+    const parsed = safeParseJson<unknown>(raw, null);
+    return Array.isArray(parsed) && parsed.length > 0;
+  };
+  const parsedGroups = normalizeGroupStoreSnapshot(
+    safeParseJson<unknown>(tableGroups, null),
+  );
+  const hasModernTables =
+    hasNonEmptyArrayJson(tableTxs) ||
+    hasNonEmptyArrayJson(tableBudgets) ||
+    hasNonEmptyArrayJson(tableTasks) ||
+    hasNonEmptyArrayJson(tableHabits) ||
+    hasNonEmptyArrayJson(tableNotes) ||
+    hasNonEmptyArrayJson(tableGoals) ||
+    hasNonEmptyArrayJson(tableEvents) ||
+    parsedGroups.groups.length > 0 ||
+    parsedGroups.groupExpenses.length > 0;
+
+  if (hasModernTables) {
+    return {
+      schemaVersion: 3,
+      initializedAtUtc: now,
+      lastMigratedAtUtc: now,
+    };
+  }
+
+  if (hasNonEmptyArrayJson(legacyTxs) || Boolean(legacyPrefs)) {
+    return {
+      schemaVersion: 1,
+      initializedAtUtc: now,
+      lastMigratedAtUtc: now,
+    };
+  }
+
+  return null;
+}
+
 /**
- * Ensures local database schema is initialized and migrated cleanly up to v3.
- * Migrates v1/v2 AsyncStorage record keys into atomic tableStorage on upgrade.
- * Never seeds fake transactions, tasks, habits, events, notes, or goals.
+ * Ensures local database schema is initialized and migrated cleanly up to v4.
+ * Non-destructively recovers existing tableStorage/AsyncStorage data even if meta was lost,
+ * snapshots existing tables before migrating, and runs schema upgrades inside a transaction.
+ * Never seeds fake transactions, tasks, habits, events, notes, goals, or groups.
  */
 export async function initializeDatabase(): Promise<DatabaseSnapshot> {
   const now = new Date().toISOString();
-  const existingMeta = await readPrefCollection<DbMeta | null>(
+  const primaryMeta = await readPrefCollection<DbMeta | null>(
     STORAGE_KEYS.meta,
     null,
   );
+  const existingMeta =
+    primaryMeta ?? (await detectExistingDataOnMissingMeta(now));
 
   if (!existingMeta) {
     const initial: DatabaseSnapshot = {
@@ -308,8 +458,7 @@ export async function initializeDatabase(): Promise<DatabaseSnapshot> {
       goals: [],
     };
     await Promise.all([
-      writePrefCollection(STORAGE_KEYS.meta, initial.meta),
-      writePrefCollection(STORAGE_KEYS.preferences, initial.preferences),
+      persistMetaAndPreferences(initial.meta, initial.preferences),
       writeTableCollection(TABLE_NAMES.categories, initial.categories),
       writeTableCollection(TABLE_NAMES.paymentMethods, initial.paymentMethods),
       writeTableCollection(TABLE_NAMES.transactions, initial.transactions),
@@ -328,53 +477,115 @@ export async function initializeDatabase(): Promise<DatabaseSnapshot> {
     return initial;
   }
 
-  const rawPrefs = await readPrefCollection<Partial<UserPreferences>>(
+  const rawPrefsPrimary = await readPrefCollection<Partial<UserPreferences>>(
     STORAGE_KEYS.preferences,
     {},
   );
+  const rawPrefsMirror = safeParseJson<Partial<UserPreferences>>(
+    await tableStorage.readTable(PREFS_MIRROR_TABLE),
+    {},
+  );
+  const rawPrefs: Partial<UserPreferences> =
+    Object.keys(rawPrefsPrimary).length > 0 ? rawPrefsPrimary : rawPrefsMirror;
 
-  // If upgrading from < v3, migrate financial collections from AsyncStorage/localStorage keys to tableStorage.
+  const needsMigration =
+    existingMeta.schemaVersion < CURRENT_SCHEMA_VERSION || !primaryMeta;
+
+  if (existingMeta.schemaVersion < CURRENT_SCHEMA_VERSION) {
+    try {
+      await tableStorage.createSafetyBackup(
+        `pre_migration_v${existingMeta.schemaVersion}_to_v${CURRENT_SCHEMA_VERSION}`,
+      );
+    } catch {
+      // Non-fatal: transaction rollback still protects tables during migration.
+    }
+  }
+
+  // Step v2 -> v3: non-destructively migrate legacy AsyncStorage collections ONLY where
+  // atomic tableStorage does not already contain records. Never overwrite existing v3/v4 tables.
   if (existingMeta.schemaVersion < 3) {
-    const [
-      legacyCats,
-      legacyMethods,
-      legacyTxs,
-      legacyBudgets,
-      legacyRecurring,
-      legacyReminders,
-      legacyGroups,
-    ] = await Promise.all([
-      readPrefCollection<Category[]>(STORAGE_KEYS.categories, []),
-      readPrefCollection<PaymentMethod[]>(STORAGE_KEYS.paymentMethods, []),
-      readPrefCollection<Transaction[]>(STORAGE_KEYS.transactions, []),
-      readPrefCollection<Budget[]>(STORAGE_KEYS.budgets, []),
-      readPrefCollection<RecurringRule[]>(STORAGE_KEYS.recurring, []),
-      readPrefCollection<ReminderItem[]>(STORAGE_KEYS.reminders, []),
-      readPrefCollection<GroupStoreSnapshot>(
-        STORAGE_KEYS.groups,
-        EMPTY_GROUP_STORE,
-      ),
-    ]);
+    await runInTransaction(Object.values(TABLE_NAMES), async () => {
+      const [
+        existingCats,
+        existingMethods,
+        existingTxs,
+        existingBudgets,
+        existingRecurring,
+        existingReminders,
+        existingGroups,
+        legacyCats,
+        legacyMethods,
+        legacyTxs,
+        legacyBudgets,
+        legacyRecurring,
+        legacyReminders,
+        legacyGroups,
+      ] = await Promise.all([
+        readTableCollection<Category[]>(TABLE_NAMES.categories, []),
+        readTableCollection<PaymentMethod[]>(TABLE_NAMES.paymentMethods, []),
+        readTableCollection<Transaction[]>(TABLE_NAMES.transactions, []),
+        readTableCollection<Budget[]>(TABLE_NAMES.budgets, []),
+        readTableCollection<RecurringRule[]>(TABLE_NAMES.recurringRules, []),
+        readTableCollection<ReminderItem[]>(TABLE_NAMES.reminders, []),
+        readTableCollection<GroupStoreSnapshot>(
+          TABLE_NAMES.groups,
+          EMPTY_GROUP_STORE,
+        ),
+        readPrefCollection<Category[]>(STORAGE_KEYS.categories, []),
+        readPrefCollection<PaymentMethod[]>(STORAGE_KEYS.paymentMethods, []),
+        readPrefCollection<Transaction[]>(STORAGE_KEYS.transactions, []),
+        readPrefCollection<Budget[]>(STORAGE_KEYS.budgets, []),
+        readPrefCollection<RecurringRule[]>(STORAGE_KEYS.recurring, []),
+        readPrefCollection<ReminderItem[]>(STORAGE_KEYS.reminders, []),
+        readPrefCollection<GroupStoreSnapshot>(
+          STORAGE_KEYS.groups,
+          EMPTY_GROUP_STORE,
+        ),
+      ]);
 
-    const cats = legacyCats.length > 0 ? legacyCats : createDefaultCategories();
-    const methods =
-      legacyMethods.length > 0 ? legacyMethods : createDefaultPaymentMethods();
+      const cats =
+        existingCats.length > 0
+          ? existingCats
+          : legacyCats.length > 0
+          ? legacyCats
+          : createDefaultCategories();
+      const methods =
+        existingMethods.length > 0
+          ? existingMethods
+          : legacyMethods.length > 0
+          ? legacyMethods
+          : createDefaultPaymentMethods();
+      const normalizedLegacyGroups = normalizeGroupStoreSnapshot(legacyGroups);
+      const normalizedExistingGroups =
+        normalizeGroupStoreSnapshot(existingGroups);
+      const mergedGroups =
+        normalizedExistingGroups.groups.length > 0 ||
+        normalizedExistingGroups.groupExpenses.length > 0
+          ? normalizedExistingGroups
+          : normalizedLegacyGroups;
 
-    await Promise.all([
-      writeTableCollection(TABLE_NAMES.categories, cats),
-      writeTableCollection(TABLE_NAMES.paymentMethods, methods),
-      writeTableCollection(TABLE_NAMES.transactions, legacyTxs),
-      writeTableCollection(TABLE_NAMES.budgets, legacyBudgets),
-      writeTableCollection(TABLE_NAMES.recurringRules, legacyRecurring),
-      writeTableCollection(TABLE_NAMES.reminders, legacyReminders),
-      writeTableCollection(TABLE_NAMES.groups, legacyGroups),
-      writeTableCollection(TABLE_NAMES.tasks, []),
-      writeTableCollection(TABLE_NAMES.habits, []),
-      writeTableCollection(TABLE_NAMES.habitLogs, []),
-      writeTableCollection(TABLE_NAMES.events, []),
-      writeTableCollection(TABLE_NAMES.notes, []),
-      writeTableCollection(TABLE_NAMES.goals, []),
-    ]);
+      await Promise.all([
+        writeTableCollection(TABLE_NAMES.categories, cats),
+        writeTableCollection(TABLE_NAMES.paymentMethods, methods),
+        writeTableCollection(
+          TABLE_NAMES.transactions,
+          existingTxs.length > 0 ? existingTxs : legacyTxs,
+        ),
+        writeTableCollection(
+          TABLE_NAMES.budgets,
+          existingBudgets.length > 0 ? existingBudgets : legacyBudgets,
+        ),
+        writeTableCollection(
+          TABLE_NAMES.recurringRules,
+          existingRecurring.length > 0 ? existingRecurring : legacyRecurring,
+        ),
+        writeTableCollection(
+          TABLE_NAMES.reminders,
+          existingReminders.length > 0 ? existingReminders : legacyReminders,
+        ),
+        writeTableCollection(TABLE_NAMES.groups, mergedGroups),
+      ]);
+    });
   }
 
   const [
@@ -410,6 +621,15 @@ export async function initializeDatabase(): Promise<DatabaseSnapshot> {
     readTableCollection<GoalItem[]>(TABLE_NAMES.goals, []),
   ]);
 
+  const groupStore = normalizeGroupStoreSnapshot(rawGroups);
+
+  // Step v3 -> v4: normalize GroupStoreSnapshot shape & widget configuration safely.
+  if (existingMeta.schemaVersion < 4) {
+    await runInTransaction([TABLE_NAMES.groups], async () => {
+      await writeTableCollection(TABLE_NAMES.groups, groupStore);
+    });
+  }
+
   const preferences: UserPreferences = {
     ...DEFAULT_PREFERENCES,
     ...rawPrefs,
@@ -425,7 +645,7 @@ export async function initializeDatabase(): Promise<DatabaseSnapshot> {
       : createDefaultPaymentMethods();
 
   let meta = existingMeta;
-  if (existingMeta.schemaVersion < CURRENT_SCHEMA_VERSION) {
+  if (needsMigration) {
     if (existingMeta.schemaVersion < 2 && rawPrefs.currency === 'USD') {
       preferences.currency = 'INR';
     }
@@ -434,10 +654,7 @@ export async function initializeDatabase(): Promise<DatabaseSnapshot> {
       schemaVersion: CURRENT_SCHEMA_VERSION,
       lastMigratedAtUtc: now,
     };
-    await Promise.all([
-      writePrefCollection(STORAGE_KEYS.meta, meta),
-      writePrefCollection(STORAGE_KEYS.preferences, preferences),
-    ]);
+    await persistMetaAndPreferences(meta, preferences);
   }
 
   const snapshot: DatabaseSnapshot = {
@@ -449,7 +666,7 @@ export async function initializeDatabase(): Promise<DatabaseSnapshot> {
     budgets: rawBudgets,
     recurringRules: rawRecurring,
     reminders: rawReminders,
-    groupStore: rawGroups,
+    groupStore,
     tasks: rawTasks,
     habits: rawHabits,
     habitLogs: rawHabitLogs,
@@ -464,18 +681,29 @@ export async function initializeDatabase(): Promise<DatabaseSnapshot> {
 
 export const dbCollection = {
   getPreferences: async (): Promise<UserPreferences> => {
-    const raw = await readPrefCollection<Partial<UserPreferences>>(
+    const rawPrimary = await readPrefCollection<Partial<UserPreferences>>(
       STORAGE_KEYS.preferences,
       {},
     );
+    const raw =
+      Object.keys(rawPrimary).length > 0
+        ? rawPrimary
+        : safeParseJson<Partial<UserPreferences>>(
+            await tableStorage.readTable(PREFS_MIRROR_TABLE),
+            {},
+          );
     return {
       ...DEFAULT_PREFERENCES,
       ...raw,
       dashboardWidgets: mergeDashboardWidgets(raw.dashboardWidgets),
     };
   },
-  savePreferences: (prefs: UserPreferences): Promise<void> =>
-    writePrefCollection(STORAGE_KEYS.preferences, prefs),
+  savePreferences: async (prefs: UserPreferences): Promise<void> => {
+    await Promise.all([
+      writePrefCollection(STORAGE_KEYS.preferences, prefs),
+      tableStorage.writeTable(PREFS_MIRROR_TABLE, JSON.stringify(prefs)),
+    ]);
+  },
 
   getCategories: (): Promise<Category[]> =>
     readTableCollection(TABLE_NAMES.categories, []),
@@ -708,10 +936,14 @@ export async function resetFinancialData(
     storageDriver.removeItem(STORAGE_KEYS.categories),
     storageDriver.removeItem(STORAGE_KEYS.paymentMethods),
     storageDriver.removeItem(STORAGE_KEYS.groups),
+    tableStorage.removeTable(META_MIRROR_TABLE),
     ...Object.values(TABLE_NAMES).map(t => tableStorage.removeTable(t)),
     ...(keepOnboardingAndTheme
       ? []
-      : [storageDriver.removeItem(STORAGE_KEYS.preferences)]),
+      : [
+          storageDriver.removeItem(STORAGE_KEYS.preferences),
+          tableStorage.removeTable(PREFS_MIRROR_TABLE),
+        ]),
   ]);
 
   const fresh = await initializeDatabase();

@@ -8,6 +8,16 @@ Release entries are generated from Conventional Commits by the release workflow 
 
 <!-- release-entries -->
 
+## [1.3.5] - 2026-12-28
+
+### New Features
+- **Groups & Split Expenses**: Create local groups for trips, roommates, or shared bills, add and manage members, split expenses equally or by exact amounts, percentages, or shares across selected participants, edit or delete expenses anytime, view paid totals and overall balances, record full or partial payments, and see simplified settlement suggestions—all completely offline on your device.
+- **Dashboard Groups Widget & Quick Add**: Track what you are owed or owe across groups right from your Home dashboard, Life Hub, Global Search, and the `[+]` Quick Add menu.
+
+### Improvements
+- **Seamless Automatic Updates Without Data Loss**: Compatible updates now download and verify automatically in the background, Android app updates install directly inside Avora with safety checks, and database upgrades protect and preserve all your existing expenses, groups, settings, and themes automatically.
+- **Complete Backup & Security Fixes**: Backups now include your groups, expenses, and settlements alongside personal finance and daily records, and mobile package dependencies were updated to resolve security advisories.
+
 ## [1.3.4] - 2026-12-23
 
 ### New Features

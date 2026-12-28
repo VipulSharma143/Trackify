@@ -161,18 +161,18 @@ erDiagram
 
 ## Key Capabilities
 
-- **Personal Finance:** Track expenses and income (INR default with multi-currency support), manage categories and payment methods, automate recurring entries, monitor weekly/monthly budgets, and explore interactive charts and real-data spending insights.
+- **Personal Finance & Group Bill Splitting:** Track expenses and income (INR default with multi-currency support), manage categories and payment methods, automate recurring entries, monitor weekly/monthly budgets, explore interactive charts and real-data spending insights, and create offline **Groups** to split shared expenses, calculate member balances, and track simplified settlements.
 - **Daily Workspace:** Stay on top of tasks (priorities, deadlines, recurring schedules), daily/weekly habits with streak tracking, calendar timelines, pinned `#tag` notes, savings/personal goals, and unified global search.
 - **Customizable Dashboard & Appearance Studio:** Pure white (`#FFFFFF`) default canvas with a full Customization Studio (HEX/RGB/HSL color picker, solid & multi-direction gradient backgrounds globally or per screen, independent color roles, typography/shape/density/motion controls, light/dark custom variants, and live preview), plus modular drag-and-drop dashboard widgets (add, remove, reorder, resize, layout styles, per-widget colors, and element toggles).
 - **Privacy & Security:** Keep data offline on your device, lock access with a numeric PIN or your phone's screen lock/biometrics, export full JSON or spreadsheet CSV backups, restore safely without silent overwrites, and recover items from Trash.
-- **Automatic App Updates:** Check for updates inside **Settings → App Updates** to receive compatible JS/UI updates directly or jump straight to the latest release APK when native updates are required.
+- **Seamless App Updates:** Automatically download and verify compatible updates with pre-update safety snapshots, database schema migrations, and in-app APK upgrade checks that preserve your existing local data.
 
 ---
 
 ## Coming in Future Releases
 
 - **Cloud Account & Sync (Preview):** Google Sign-In (Firebase Auth & OAuth) with single-user MongoDB backup via the ASP.NET Core API in `backend/`.
-- **Coming Next:** Shared group expenses, split calculations, settlement tracking, receipt photo attachments, background native reminders, and multi-language support.
+- **Coming Next:** Collaborative multi-device group syncing, receipt photo attachments, background native reminders, and multi-language support.
 
 See [Future Features](FUTURE_FEATURES.md) for the full roadmap breakdown.
 

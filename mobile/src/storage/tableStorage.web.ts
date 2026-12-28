@@ -167,4 +167,48 @@ export const tableStorage = {
       engine: 'MemoryFallback',
     };
   },
+
+  async createSafetyBackup(reason: string): Promise<boolean> {
+    const ls = getLocalStorage();
+    const db = await openIndexedDb();
+    const tables: Record<string, string> = {};
+    if (db) {
+      try {
+        await new Promise<void>(resolve => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const store = tx.objectStore(IDB_STORE);
+          const keysReq = store.getAllKeys();
+          const valsReq = store.getAll();
+          tx.oncomplete = () => {
+            const keys = Array.isArray(keysReq.result) ? keysReq.result : [];
+            const vals = Array.isArray(valsReq.result) ? valsReq.result : [];
+            keys.forEach((k, idx) => {
+              if (typeof k === 'string' && typeof vals[idx] === 'string') {
+                tables[k] = vals[idx] as string;
+              }
+            });
+            resolve();
+          };
+          tx.onerror = () => resolve();
+        });
+      } catch {
+        // Fallback below
+      }
+    }
+    const payload = JSON.stringify({
+      reason,
+      createdAtUtc: new Date().toISOString(),
+      tables,
+    });
+    if (ls) {
+      try {
+        ls.setItem('trackify.db.safetySnapshot.v1', payload);
+      } catch {
+        // Quota full non-fatal
+      }
+    } else {
+      memoryMap.set('__safetySnapshot', payload);
+    }
+    return true;
+  },
 };

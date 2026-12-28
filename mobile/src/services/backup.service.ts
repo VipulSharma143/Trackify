@@ -2,7 +2,9 @@ import { APP_VERSION } from '../shared/appInfo';
 import {
   buildDatabaseIndexes,
   type DatabaseSnapshot,
+  type GroupStoreSnapshot,
   initializeDatabase,
+  normalizeGroupStoreSnapshot,
   runInTransaction,
   TABLE_NAMES,
 } from '../storage/database';
@@ -30,7 +32,7 @@ import { createId } from '../utils/id';
 
 export type TrackifyBackupBundle = {
   app: 'Avora' | 'Trackify';
-  formatVersion: 3;
+  formatVersion: 3 | 4;
   exportedAtUtc: string;
   appVersion: string;
   schemaVersion: number;
@@ -41,6 +43,7 @@ export type TrackifyBackupBundle = {
   budgets: Budget[];
   recurringRules: RecurringRule[];
   reminders: ReminderItem[];
+  groupStore?: GroupStoreSnapshot;
   tasks: TaskItem[];
   habits: HabitItem[];
   habitLogs: HabitLog[];
@@ -64,7 +67,7 @@ function sanitizePreferencesForExport(
 export function buildFullBackupBundle(snapshot: DatabaseSnapshot): string {
   const payload: TrackifyBackupBundle = {
     app: 'Avora',
-    formatVersion: 3,
+    formatVersion: 4,
     exportedAtUtc: new Date().toISOString(),
     appVersion: APP_VERSION,
     schemaVersion: snapshot.meta.schemaVersion,
@@ -75,6 +78,7 @@ export function buildFullBackupBundle(snapshot: DatabaseSnapshot): string {
     budgets: snapshot.budgets,
     recurringRules: snapshot.recurringRules,
     reminders: snapshot.reminders,
+    groupStore: snapshot.groupStore,
     tasks: snapshot.tasks,
     habits: snapshot.habits,
     habitLogs: snapshot.habitLogs,
@@ -182,9 +186,11 @@ export function validateAndAnalyzeBackup(
     };
   }
 
+  const groupStore = normalizeGroupStoreSnapshot(obj.groupStore);
+
   const bundle: TrackifyBackupBundle = {
     app: 'Avora',
-    formatVersion: 3,
+    formatVersion: obj.formatVersion === 4 ? 4 : 3,
     exportedAtUtc:
       typeof obj.exportedAtUtc === 'string'
         ? obj.exportedAtUtc
@@ -203,6 +209,7 @@ export function validateAndAnalyzeBackup(
     budgets: asArray<Budget>(obj.budgets),
     recurringRules: asArray<RecurringRule>(obj.recurringRules),
     reminders: asArray<ReminderItem>(obj.reminders),
+    groupStore,
     tasks: asArray<TaskItem>(obj.tasks),
     habits: asArray<HabitItem>(obj.habits),
     habitLogs: asArray<HabitLog>(obj.habitLogs),
@@ -258,6 +265,15 @@ export function validateAndAnalyzeBackup(
       tx => existingTxIds.has(tx.id) || existingTxPrints.has(txFingerprint(tx)),
     ),
     budgets: analyze(bundle.budgets, current.budgets),
+    groups: analyze(groupStore.groups, current.groupStore.groups),
+    groupExpenses: analyze(
+      groupStore.groupExpenses,
+      current.groupStore.groupExpenses,
+    ),
+    settlements: analyze(
+      groupStore.settlements,
+      current.groupStore.settlements,
+    ),
     tasks: analyze(bundle.tasks, current.tasks),
     habits: analyze(bundle.habits, current.habits),
     habitLogs: analyze(bundle.habitLogs, current.habitLogs),
@@ -416,6 +432,30 @@ export async function applyBackupRestore(params: {
     strategy,
     idPrefix: 'gol',
   });
+  const incomingGroups = normalizeGroupStoreSnapshot(bundle.groupStore);
+  const mergedGroups = mergeRecords({
+    existing: current.groupStore.groups,
+    incoming: incomingGroups.groups,
+    strategy: 'skip_duplicates',
+    idPrefix: 'grp',
+  });
+  const mergedGroupExpenses = mergeRecords({
+    existing: current.groupStore.groupExpenses,
+    incoming: incomingGroups.groupExpenses,
+    strategy: 'skip_duplicates',
+    idPrefix: 'gexp',
+  });
+  const mergedSettlements = mergeRecords({
+    existing: current.groupStore.settlements,
+    incoming: incomingGroups.settlements,
+    strategy: 'skip_duplicates',
+    idPrefix: 'gstl',
+  });
+  const nextGroupStore: GroupStoreSnapshot = {
+    groups: mergedGroups.merged,
+    groupExpenses: mergedGroupExpenses.merged,
+    settlements: mergedSettlements.merged,
+  };
 
   await runInTransaction(
     [
@@ -425,6 +465,7 @@ export async function applyBackupRestore(params: {
       TABLE_NAMES.budgets,
       TABLE_NAMES.recurringRules,
       TABLE_NAMES.reminders,
+      TABLE_NAMES.groups,
       TABLE_NAMES.tasks,
       TABLE_NAMES.habits,
       TABLE_NAMES.habitLogs,
@@ -440,6 +481,7 @@ export async function applyBackupRestore(params: {
         dbCollection.saveBudgets(budgets.merged),
         dbCollection.saveRecurringRules(recurring.merged),
         dbCollection.saveReminders(reminders.merged),
+        dbCollection.saveGroupStore(nextGroupStore),
         dbCollection.saveTasks(tasks.merged),
         dbCollection.saveHabits(habits.merged),
         dbCollection.saveHabitLogs(habitLogs.merged),
@@ -458,6 +500,7 @@ export async function applyBackupRestore(params: {
     budgets: budgets.merged,
     recurringRules: recurring.merged,
     reminders: reminders.merged,
+    groupStore: nextGroupStore,
     tasks: tasks.merged,
     habits: habits.merged,
     habitLogs: habitLogs.merged,
@@ -470,6 +513,9 @@ export async function applyBackupRestore(params: {
   const importedCount =
     txs.added +
     budgets.added +
+    mergedGroups.added +
+    mergedGroupExpenses.added +
+    mergedSettlements.added +
     tasks.added +
     habits.added +
     habitLogs.added +
@@ -480,6 +526,9 @@ export async function applyBackupRestore(params: {
   const skippedCount =
     txs.skipped +
     budgets.skipped +
+    mergedGroups.skipped +
+    mergedGroupExpenses.skipped +
+    mergedSettlements.skipped +
     tasks.skipped +
     habits.skipped +
     habitLogs.skipped +

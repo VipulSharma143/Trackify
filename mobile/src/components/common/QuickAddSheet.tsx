@@ -7,6 +7,7 @@ import { triggerSelectionHaptic } from '../../utils/haptics';
 export type QuickAddTarget =
   | 'expense'
   | 'income'
+  | 'group'
   | 'task'
   | 'habit'
   | 'note'
@@ -36,6 +37,12 @@ const QUICK_ADD_OPTIONS: Array<{
     label: 'Add Income',
     subtitle: 'Salary, freelance, or other earnings',
     icon: 'arrow-down',
+  },
+  {
+    id: 'group',
+    label: 'Group / Split Bill',
+    subtitle: 'Share bills, split equally & track balances',
+    icon: 'users',
   },
   {
     id: 'task',

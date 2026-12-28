@@ -4,6 +4,7 @@ import {
   TextInput,
   View,
   type KeyboardTypeOptions,
+  type ReturnKeyTypeOptions,
   type ViewStyle,
 } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
@@ -24,6 +25,8 @@ type InputFieldProps = {
   maxLength?: number;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   secureTextEntry?: boolean;
+  returnKeyType?: ReturnKeyTypeOptions;
+  onSubmitEditing?: () => void;
   style?: ViewStyle;
   testID?: string;
 };
@@ -43,6 +46,8 @@ export function InputField({
   maxLength,
   autoCapitalize = 'sentences',
   secureTextEntry = false,
+  returnKeyType,
+  onSubmitEditing,
   style,
   testID,
 }: InputFieldProps): React.JSX.Element {
@@ -94,6 +99,8 @@ export function InputField({
           maxLength={maxLength}
           autoCapitalize={autoCapitalize}
           secureTextEntry={secureTextEntry}
+          returnKeyType={returnKeyType}
+          onSubmitEditing={onSubmitEditing}
           style={[
             typography.body,
             styles.input,

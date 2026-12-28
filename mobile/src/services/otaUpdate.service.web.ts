@@ -6,7 +6,9 @@ import {
 import { APP_VERSION } from '../shared/appInfo';
 import type { OtaManifest } from '../types/life.types';
 
-export type { CheckOtaResult };
+import type { DownloadUpdateOutcome } from './otaUpdate.service';
+
+export type { CheckOtaResult, DownloadUpdateOutcome };
 
 export type NativeOtaStatus = {
   nativeAppVersion: string;
@@ -50,19 +52,21 @@ export async function checkForOtaUpdate(params: {
 export async function downloadAndStageOtaUpdate(params: {
   manifest: OtaManifest;
   onProgress?: (progress: number) => void;
-}): Promise<void> {
+}): Promise<DownloadUpdateOutcome> {
   if (
     params.manifest.updateKind === 'apk' &&
     params.manifest.apkUrl &&
     typeof window !== 'undefined'
   ) {
     window.open(params.manifest.apkUrl, '_blank', 'noopener,noreferrer');
-    return;
+    return 'external_browser';
   }
   throw new Error('Refresh the browser to load the latest web version.');
 }
 
-export async function applyStagedOtaUpdate(): Promise<void> {
+export async function applyStagedOtaUpdate(
+  _manifest?: OtaManifest | null,
+): Promise<void> {
   if (typeof window !== 'undefined' && window.location) {
     window.location.reload();
   }

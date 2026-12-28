@@ -21,7 +21,11 @@ The Android app shell is written in **Java** (`MainActivity.java`, `MainApplicat
 Metro and Vite pick `Name.android.ts`, `Name.ios.ts` or `Name.web.ts` before `Name.ts`. Current uses: `platform/apiHost.android.ts`, `assets/*/index.web.ts`, `storage/storageDriver.web.ts`, `services/notification.service.web.ts`.
 
 ## Branding & native assets
-Android `mipmap-*` launcher icons (`ic_launcher.png`, `ic_launcher_round.png`), Android `values/colors.xml` + `values/styles.xml` splash background (`#EADACA`), iOS `AppIcon.appiconset`, and iOS `LaunchScreen.storyboard` use Avora branding with `com.avora.app` native identifiers (while keeping internal `MyApp` module/Xcode target names).
+Android `mipmap-*` launcher icons (`ic_launcher.png`, `ic_launcher_round.png`), Android `values/colors.xml` + `values/styles.xml` splash background (`#FFFFFF`), iOS `AppIcon.appiconset`, and iOS `LaunchScreen.storyboard` use Avora branding with `com.avora.app` native identifiers (while keeping internal `MyApp` module/Xcode target names).
+
+## App updates & local storage safety
+- `TrackifyDatabaseModule` writes `.json` tables atomically under `filesDir/trackify_db` and maintains rolling `.bak` / `latest_snapshot` safety copies under `filesDir/trackify_db_backups`.
+- `TrackifyOtaModule` supports verified OTA JS bundles (`TrackifyOtaStore`) and in-app APK upgrades via `androidx.core.content.FileProvider` (`res/xml/file_paths.xml`, `REQUEST_INSTALL_PACKAGES`) with signing-certificate compatibility verification before launching the system installer.
 
 ## Troubleshooting
 - "SDK location not found": set `ANDROID_HOME`.

@@ -36,31 +36,39 @@ export function UpdatesScreen({ navigation }: Props): React.JSX.Element {
           title: `Version ${manifest?.otaVersion ?? ''} is available`,
           subtitle:
             manifest?.updateKind === 'apk'
-              ? 'Tap below to download the new Avora APK installer.'
-              : 'A new update is ready to download and install automatically.',
+              ? 'Downloads directly inside Avora and updates cleanly without erasing your data.'
+              : 'Ready to download and apply seamlessly without touching your saved data.',
           color: colors.primary,
           icon: 'cloud-download' as const,
         };
       case 'downloading':
         return {
           title: `Downloading update (${pct}%)`,
-          subtitle: 'You can keep using Avora while the update downloads.',
+          subtitle:
+            'Verifying update package integrity. Your saved data stays untouched.',
           color: colors.primary,
           icon: 'cloud-download' as const,
         };
       case 'ready':
         return {
-          title: 'Update ready to apply',
-          subtitle: 'Restart Avora to finish updating.',
+          title:
+            manifest?.updateKind === 'apk'
+              ? 'Verified APK ready to install'
+              : 'Update downloaded & verified',
+          subtitle:
+            otaState.errorMessage ||
+            (manifest?.updateKind === 'apk'
+              ? 'Tap below to install directly over Avora while keeping all your data.'
+              : 'Tap below to restart Avora and switch to the new version.'),
           color: colors.success,
           icon: 'check' as const,
         };
       case 'error':
         return {
-          title: 'Unable to update right now',
+          title: 'Update interrupted or unavailable',
           subtitle:
             otaState.errorMessage ||
-            'Please check your internet connection and try again.',
+            'Please check your internet connection and tap Retry.',
           color: colors.danger,
           icon: 'warning' as const,
         };
@@ -177,10 +185,23 @@ export function UpdatesScreen({ navigation }: Props): React.JSX.Element {
 
           {otaState.status === 'ready' ? (
             <AppButton
-              title="Restart Avora to Update"
+              title={
+                manifest?.updateKind === 'apk'
+                  ? 'Install Verified Update'
+                  : 'Restart Avora to Update'
+              }
               icon="check"
               fullWidth
               onPress={applyOtaUpdate}
+            />
+          ) : null}
+
+          {otaState.status === 'error' && manifest ? (
+            <AppButton
+              title="Retry Update Download"
+              icon="refresh"
+              fullWidth
+              onPress={downloadOtaUpdate}
             />
           ) : null}
 
@@ -192,7 +213,10 @@ export function UpdatesScreen({ navigation }: Props): React.JSX.Element {
                   : 'Check for Updates'
               }
               variant={
-                otaState.status === 'available' ? 'secondary' : 'primary'
+                otaState.status === 'available' ||
+                (otaState.status === 'error' && manifest)
+                  ? 'secondary'
+                  : 'primary'
               }
               icon="refresh"
               disabled={otaState.status === 'checking'}
@@ -201,6 +225,15 @@ export function UpdatesScreen({ navigation }: Props): React.JSX.Element {
             />
           ) : null}
         </View>
+        <Text
+          style={[
+            typography.caption,
+            { color: colors.textMuted, marginTop: spacing.sm + 2 },
+          ]}
+        >
+          Your expenses, budgets, groups, tasks, and preferences are
+          automatically backed up and preserved across updates.
+        </Text>
       </AppCard>
 
       {manifest ? (

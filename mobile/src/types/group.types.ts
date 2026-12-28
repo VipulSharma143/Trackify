@@ -1,4 +1,4 @@
-import type { SyncStatus } from './finance.types';
+import type { CurrencyCode, SyncStatus } from './finance.types';
 
 /**
  * Phase 9: Future-ready domain contracts for collaborative group expenses,
@@ -27,7 +27,7 @@ export type Group = {
   name: string;
   description: string;
   imageUri: string | null;
-  currency: string;
+  currency: CurrencyCode;
   members: GroupMember[];
   createdAtUtc: string;
   updatedAtUtc: string;
@@ -96,6 +96,7 @@ export type Settlement = {
   notes: string;
   createdAtUtc: string;
   updatedAtUtc: string;
+  deletedAtUtc?: string | null;
   syncStatus: SyncStatus;
 };
 
@@ -110,6 +111,14 @@ export type MemberBalanceSummary = {
   totalPaid: number;
   totalOwed: number;
   netBalance: number;
+  /** Total paid specifically for group expenses (excludes repayments). */
+  expensePaid?: number;
+  /** Total owed specifically for group expense shares (excludes repayments). */
+  expenseShare?: number;
+  /** Total repayments sent to settle debts. */
+  settledPaid?: number;
+  /** Total repayments received from others. */
+  settledReceived?: number;
 };
 
 export type SyncEnvelope<T> = {

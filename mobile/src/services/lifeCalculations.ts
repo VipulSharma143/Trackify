@@ -321,6 +321,7 @@ export function buildMonthGrid(
 
 export type GlobalSearchEntity =
   | 'transaction'
+  | 'group'
   | 'task'
   | 'habit'
   | 'note'
@@ -339,6 +340,22 @@ export type GlobalSearchResult = {
 export function runGlobalSearch(params: {
   query: string;
   transactions: Transaction[];
+  groups?: Array<{
+    id: string;
+    name: string;
+    description: string;
+    deletedAtUtc: string | null;
+    members: Array<{ displayName: string }>;
+  }>;
+  groupExpenses?: Array<{
+    id: string;
+    groupId: string;
+    title: string;
+    totalAmount: number;
+    notes: string;
+    occurredAtIso: string;
+    deletedAtUtc: string | null;
+  }>;
   tasks: TaskItem[];
   habits: HabitItem[];
   notes: NoteItem[];
@@ -351,6 +368,39 @@ export function runGlobalSearch(params: {
 
   const catMap = new Map(params.categories.map(c => [c.id, c.name]));
   const results: GlobalSearchResult[] = [];
+  const groupNameMap = new Map((params.groups ?? []).map(g => [g.id, g.name]));
+
+  for (const grp of params.groups ?? []) {
+    if (grp.deletedAtUtc) continue;
+    const membersText = grp.members.map(m => m.displayName).join(' ');
+    const hay = `${grp.name} ${grp.description} ${membersText}`.toLowerCase();
+    if (hay.includes(q)) {
+      results.push({
+        id: grp.id,
+        entity: 'group',
+        title: grp.name,
+        subtitle: `Group • ${grp.members.length} member${
+          grp.members.length === 1 ? '' : 's'
+        }`,
+      });
+    }
+  }
+
+  for (const ge of params.groupExpenses ?? []) {
+    if (ge.deletedAtUtc) continue;
+    const gName = groupNameMap.get(ge.groupId) ?? 'Group';
+    const hay = `${ge.title} ${ge.notes} ${gName}`.toLowerCase();
+    if (hay.includes(q)) {
+      results.push({
+        id: ge.groupId,
+        entity: 'group',
+        title: ge.title,
+        subtitle: `Split in ${gName}`,
+        dateIso: ge.occurredAtIso,
+        amount: ge.totalAmount,
+      });
+    }
+  }
 
   for (const tx of params.transactions) {
     if (tx.deletedAtUtc) continue;
